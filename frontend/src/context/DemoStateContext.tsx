@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import {
+  DEMO_VEHICLES,
   INITIAL_DEMO_ATTENDANCE,
   INITIAL_DEMO_FEEDBACK,
   INITIAL_DEMO_GPS,
@@ -10,6 +11,8 @@ import {
   INITIAL_DEMO_SETTINGS,
   INITIAL_DEMO_TRIPS,
 } from '../data/demoData';
+import { evaluateVehicleReadiness } from '../utils/readiness';
+import type { VehicleReadinessResult } from '../utils/readiness';
 import type {
   DemoAttendanceRecord,
   DemoFeedback,
@@ -54,6 +57,16 @@ interface DemoStateContextValue {
   addBroadcastNotification: (notification: Omit<DemoNotification, 'id' | 'timestamp' | 'read'>) => void;
   addFeedback: (feedback: Omit<DemoFeedback, 'id' | 'submittedAt' | 'status'>) => void;
   updateSystemSettings: (patch: Partial<DemoSystemSettings>) => void;
+  getVehicleReadiness: (vehicleId: string) => VehicleReadinessResult;
+}
+
+let demoIdCounter = 0;
+function generateDemoId(prefix: string): string {
+  demoIdCounter += 1;
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Date.now()}-${demoIdCounter}`;
 }
 
 const DemoStateContext = createContext<DemoStateContextValue | undefined>(undefined);
@@ -111,25 +124,37 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   ): { ok: boolean; message: string } => {
     const trip = trips.find((t) => t.id === 'trip-07-am');
     if (!trip) return { ok: false, message: 'Active trip not found.' };
+    const vehicle = DEMO_VEHICLES.find((v) => v.id === trip.vehicleId);
+    const studentCap = vehicle?.studentSeats ?? 60;
+    const facultyCap = vehicle?.facultySeats ?? 10;
 
     const duplicate = attendance.some(
-      (a) => a.tripId === 'trip-07-am' && a.passengerId === passengerId
+      (a) => a.tripId === trip.id && a.passengerId === passengerId
     );
     if (duplicate) {
-      return { ok: false, message: `${passengerName} is already marked boarded on Bus 07.` };
+      return {
+        ok: false,
+        message: `${passengerName} is already marked boarded on ${vehicle?.busNumber ?? 'this bus'}.`,
+      };
     }
 
-    if (passengerType === 'student' && trip.occupiedStudentSeats >= 60) {
-      return { ok: false, message: 'Student seat capacity (60/60) reached on Bus 07.' };
+    if (passengerType === 'student' && trip.occupiedStudentSeats >= studentCap) {
+      return {
+        ok: false,
+        message: `Student seat capacity (${studentCap}/${studentCap}) reached on ${vehicle?.busNumber ?? 'this bus'}.`,
+      };
     }
-    if (passengerType === 'faculty' && trip.occupiedFacultySeats >= 10) {
-      return { ok: false, message: 'Faculty seat capacity (10/10) reached on Bus 07.' };
+    if (passengerType === 'faculty' && trip.occupiedFacultySeats >= facultyCap) {
+      return {
+        ok: false,
+        message: `Faculty seat capacity (${facultyCap}/${facultyCap}) reached on ${vehicle?.busNumber ?? 'this bus'}.`,
+      };
     }
 
     const newRecord: DemoAttendanceRecord = {
-      id: `att-${Date.now()}`,
-      tripId: 'trip-07-am',
-      vehicleId: 'veh-07',
+      id: generateDemoId('att'),
+      tripId: trip.id,
+      vehicleId: trip.vehicleId,
       passengerId,
       passengerName,
       passengerType,
@@ -173,7 +198,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const addDemoIncident = (incident: Omit<DemoIncident, 'id' | 'reportedAt' | 'status'>) => {
     const created: DemoIncident = {
       ...incident,
-      id: `inc-${Date.now()}`,
+      id: generateDemoId('inc'),
       reportedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'open',
     };
@@ -187,7 +212,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const addDemoMaintenance = (record: Omit<DemoMaintenanceRecord, 'id' | 'reportedAt' | 'status'>) => {
     const created: DemoMaintenanceRecord = {
       ...record,
-      id: `mnt-${Date.now()}`,
+      id: generateDemoId('mnt'),
       reportedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'open',
     };
@@ -209,7 +234,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   ) => {
     const created: DemoNotification = {
       ...notification,
-      id: `not-${Date.now()}`,
+      id: generateDemoId('not'),
       timestamp: 'Just now',
       read: false,
     };
@@ -219,7 +244,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const addFeedback = (feedback: Omit<DemoFeedback, 'id' | 'submittedAt' | 'status'>) => {
     const created: DemoFeedback = {
       ...feedback,
-      id: `fb-${Date.now()}`,
+      id: generateDemoId('fb'),
       submittedAt: new Date().toLocaleDateString(),
       status: 'submitted',
     };
@@ -228,6 +253,19 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const updateSystemSettings = (patch: Partial<DemoSystemSettings>) => {
     setSystemSettings((prev) => ({ ...prev, ...patch }));
+  };
+
+  const getVehicleReadiness = (vehicleId: string): VehicleReadinessResult => {
+    const vehicle = DEMO_VEHICLES.find((v) => v.id === vehicleId);
+    if (!vehicle) {
+      return { ready: false, reason: 'Vehicle record not found.' };
+    }
+    return evaluateVehicleReadiness(
+      vehicle,
+      bus07Inspection,
+      maintenanceRecords,
+      systemSettings.enforcePreTripInspectionGate
+    );
   };
 
   return (
@@ -257,6 +295,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addBroadcastNotification,
         addFeedback,
         updateSystemSettings,
+        getVehicleReadiness,
       }}
     >
       {children}

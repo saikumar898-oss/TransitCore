@@ -8,11 +8,23 @@ import { Button, Input } from '../../components/ui';
 
 export const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | undefined>(undefined);
   const [sent, setSent] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError('Institutional email is required.');
+      setSent(false);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError('Enter a valid institutional email address.');
+      setSent(false);
+      return;
+    }
+    setError(undefined);
     setSent(true);
   };
 
@@ -28,9 +40,14 @@ export const ForgotPassword: React.FC = () => {
               label="Institutional Email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(undefined);
+                if (sent) setSent(false);
+              }}
               placeholder="name@campus.edu"
               leftIcon={<Mail size={15} />}
+              error={error}
               required
             />
             {sent && (

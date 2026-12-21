@@ -229,3 +229,301 @@
     height: 260px;
   }
 }
+
+/* ==========================================================================
+   Animated Grid Beam (Login Background)
+   ========================================================================== */
+
+.tc-login-page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background-color: var(--color-dashboard-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.tc-login-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+}
+
+.tc-grid-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #F7F9FC;
+}
+
+.tc-grid-beam__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(20, 59, 112, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 59, 112, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.tc-grid-beam__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tc-grid-beam__path {
+  stroke: rgba(148, 163, 184, 0.42);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tc-grid-beam__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(247, 249, 252, 0.72) 0%,
+    rgba(247, 249, 252, 0.16) 52%,
+    rgba(235, 244, 253, 0.45) 100%
+  );
+}
+
+/* ==========================================================================
+   Animated Transportation Connectivity Diagram (Home Hero)
+   ========================================================================== */
+
+.tc-connectivity {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  box-shadow: var(--shadow-xs);
+}
+
+.tc-connectivity__grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(20, 59, 112, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+  mask-image: radial-gradient(circle at 50% 50%, #000 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 55%, transparent 100%);
+}
+
+.tc-connectivity__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tc-connectivity__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tc-conn-node {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+  min-width: 0;
+}
+
+.tc-conn-node__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tc-conn-node__icon--source {
+  background-color: var(--color-soft-blue);
+  color: var(--color-status-info);
+}
+
+.tc-conn-node__icon--target {
+  background-color: #F1F5F9;
+  color: var(--color-primary-navy);
+}
+
+.tc-conn-node__body {
+  min-width: 0;
+}
+
+.tc-conn-node__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.25;
+}
+
+.tc-conn-node__meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.tc-connectivity__connector {
+  position: relative;
+  height: 58px;
+  width: 100%;
+}
+
+.tc-connectivity__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tc-conn-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--color-white);
+  box-shadow: 0 0 0 1px rgba(20, 59, 112, 0.14);
+}
+
+.tc-conn-dot--blue {
+  background-color: var(--color-status-info);
+}
+
+.tc-conn-dot--navy {
+  background-color: var(--color-primary-navy);
+}
+
+.tc-connectivity__center-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.tc-conn-hub {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 24px;
+  background-color: var(--color-primary-navy);
+  color: var(--color-white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.tc-conn-hub__ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  border: 1.5px solid var(--color-status-info);
+  pointer-events: none;
+}
+
+.tc-conn-hub__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.14);
+  color: var(--color-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tc-conn-hub__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.tc-conn-hub__title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.tc-conn-hub__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #BFDBFE;
+  margin-top: 3px;
+}
+
+@media (max-width: 560px) {
+  .tc-connectivity {
+    padding: 20px 14px;
+  }
+
+  .tc-connectivity__row {
+    gap: 10px;
+  }
+
+  .tc-conn-node {
+    padding: 10px 10px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tc-conn-node__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tc-conn-node__title {
+    font-size: 12.5px;
+  }
+
+  .tc-conn-node__meta {
+    font-size: 11px;
+  }
+
+  .tc-connectivity__connector {
+    height: 46px;
+  }
+
+  .tc-conn-hub {
+    padding: 12px 18px;
+    gap: 10px;
+  }
+
+  .tc-conn-hub__icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .tc-conn-hub__title {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-conn-hub__ring {
+    display: none;
+  }
+}

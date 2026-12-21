@@ -8,7 +8,14 @@ import { DEMO_ROUTES, DEMO_VEHICLES } from '../../data/demoData';
 import type { DemoIncident, DemoVehicle } from '../../types/domain';
 
 export const AdminDashboard: React.FC = () => {
-  const { trips, gpsRecords, maintenanceRecords, incidents, updateIncidentStatus } = useDemoState();
+  const {
+    trips,
+    gpsRecords,
+    maintenanceRecords,
+    incidents,
+    updateIncidentStatus,
+    getVehicleReadiness,
+  } = useDemoState();
 
   const [vehicleSearch, setVehicleSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -54,7 +61,9 @@ export const AdminDashboard: React.FC = () => {
     [incidents, severityFilter]
   );
 
-  const standbyEligible = DEMO_VEHICLES.filter((v) => v.status === 'available' && v.readinessConfirmed);
+  const standbyEligible = DEMO_VEHICLES.filter(
+    (v) => v.status === 'available' && getVehicleReadiness(v.id).ready
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -197,19 +206,20 @@ export const AdminDashboard: React.FC = () => {
           <section className="tc-ops-surface">
             <div className="tc-ops-surface__head">
               <h2 className="tc-ops-surface__title">Prioritized Incidents</h2>
-              <Select
-                aria-label="Filter incidents by severity"
-                value={severityFilter}
-                onChange={(e) => setSeverityFilter(e.target.value)}
-                style={{ width: '130px', height: '34px' }}
-                options={[
-                  { value: 'all', label: 'All Severities' },
-                  { value: 'low', label: 'Low' },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'high', label: 'High' },
-                  { value: 'critical', label: 'Critical' },
-                ]}
-              />
+              <div style={{ width: '145px', flexShrink: 0 }}>
+                <Select
+                  aria-label="Filter incidents by severity"
+                  value={severityFilter}
+                  onChange={(e) => setSeverityFilter(e.target.value)}
+                  options={[
+                    { value: 'all', label: 'All Severities' },
+                    { value: 'low', label: 'Low' },
+                    { value: 'medium', label: 'Medium' },
+                    { value: 'high', label: 'High' },
+                    { value: 'critical', label: 'Critical' },
+                  ]}
+                />
+              </div>
             </div>
             <div className="tc-ops-surface__body">
               {filteredIncidents.map((inc) => (
@@ -304,7 +314,12 @@ export const AdminDashboard: React.FC = () => {
             </div>
             <div>
               <strong>Dispatch Readiness:</strong>{' '}
-              {selectedVehicle.readinessConfirmed ? 'Confirmed' : 'Blocked'}
+              {(() => {
+                const readiness = getVehicleReadiness(selectedVehicle.id);
+                return readiness.ready
+                  ? 'Confirmed'
+                  : `Blocked${readiness.reason ? ` (${readiness.reason})` : ''}`;
+              })()}
             </div>
             <div>
               <strong>Last Preventive Service:</strong> {selectedVehicle.lastServiceDate}
