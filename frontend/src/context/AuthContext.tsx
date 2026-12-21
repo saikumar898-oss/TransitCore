@@ -9,7 +9,7 @@ const DEV_PREVIEW_STORAGE_KEY = 'transitcore_dev_preview_role';
 
 function readInitialDevPreviewRole(): UserRole | null {
   if (!import.meta.env.DEV) return null;
-  const stored = window.localStorage.getItem(DEV_PREVIEW_STORAGE_KEY);
+  const stored = window.sessionStorage.getItem(DEV_PREVIEW_STORAGE_KEY);
   if (stored === 'student' || stored === 'driver' || stored === 'incharge' || stored === 'admin') {
     return stored;
   }
@@ -34,10 +34,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setDevPreviewRole = (role: UserRole | null) => {
     if (!import.meta.env.DEV) return;
+    window.localStorage.removeItem(DEV_PREVIEW_STORAGE_KEY);
     if (role) {
-      window.localStorage.setItem(DEV_PREVIEW_STORAGE_KEY, role);
+      window.sessionStorage.setItem(DEV_PREVIEW_STORAGE_KEY, role);
     } else {
-      window.localStorage.removeItem(DEV_PREVIEW_STORAGE_KEY);
+      window.sessionStorage.removeItem(DEV_PREVIEW_STORAGE_KEY);
     }
     flushSync(() => {
       setDevPreviewRoleState(role);

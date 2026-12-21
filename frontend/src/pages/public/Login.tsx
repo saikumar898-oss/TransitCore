@@ -1,8 +1,17 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BusFront, Eye, EyeOff } from 'lucide-react';
 import { Alert } from '../../components/feedback';
 import { Button, IconButton, Input } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import type { UserRole } from '../../types/auth';
+
+const DEV_ROLE_TARGETS: { role: UserRole; label: string; to: string }[] = [
+  { role: 'student', label: 'Student', to: '/student/dashboard' },
+  { role: 'driver', label: 'Driver', to: '/driver/dashboard' },
+  { role: 'incharge', label: 'Bus Incharge', to: '/incharge/dashboard' },
+  { role: 'admin', label: 'Transport Admin', to: '/admin/dashboard' },
+];
 
 export const Login: React.FC = () => {
   const [institutionalId, setInstitutionalId] = useState('');
@@ -10,6 +19,10 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ institutionalId?: string; password?: string }>({});
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [showDevMenu, setShowDevMenu] = useState(false);
+
+  const navigate = useNavigate();
+  const { setDevPreviewRole } = useAuth();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -31,6 +44,12 @@ export const Login: React.FC = () => {
     // Do not collect or store real credentials while Firebase Auth is pending.
     setPassword('');
     setAuthNotice('Firebase Authentication is not connected yet.');
+  };
+
+  const handleDevPreviewSelect = (role: UserRole, to: string) => {
+    if (!import.meta.env.DEV) return;
+    setDevPreviewRole(role);
+    navigate(to);
   };
 
   return (
@@ -84,7 +103,7 @@ export const Login: React.FC = () => {
           </span>
         </div>
 
-        {/* White Login Panel (16px radius, subtle border & shadow) */}
+        {/* White Login Panel */}
         <div
           style={{
             backgroundColor: 'var(--color-white)',
@@ -174,8 +193,17 @@ export const Login: React.FC = () => {
           </form>
         </div>
 
-        {/* Back to Home Link */}
-        <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'center' }}>
+        {/* Footer Links */}
+        <div
+          style={{
+            marginTop: '18px',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '16px',
+            flexWrap: 'wrap',
+          }}
+        >
           <Link
             to="/"
             style={{
@@ -190,7 +218,61 @@ export const Login: React.FC = () => {
             <ArrowLeft size={14} />
             <span>Back to home</span>
           </Link>
+
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              onClick={() => setShowDevMenu((prev) => !prev)}
+              aria-expanded={showDevMenu}
+              style={{
+                background: 'none',
+                border: 0,
+                padding: 0,
+                fontSize: '12.5px',
+                fontWeight: 500,
+                color: 'var(--color-text-muted)',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              Developer Preview
+            </button>
+          )}
         </div>
+
+        {import.meta.env.DEV && showDevMenu && (
+          <div
+            role="region"
+            aria-label="Developer Preview role selection"
+            style={{
+              marginTop: '12px',
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            {DEV_ROLE_TARGETS.map((item) => (
+              <button
+                key={item.role}
+                type="button"
+                onClick={() => handleDevPreviewSelect(item.role, item.to)}
+                style={{
+                  padding: '5px 10px',
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border-default)',
+                  backgroundColor: 'var(--color-white)',
+                  color: 'var(--color-primary-navy)',
+                  cursor: 'pointer',
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );
