@@ -11,10 +11,12 @@ export type GPSTrackingState =
 export interface DemoUser {
   uid: string;
   role: UserRole;
-  identifier: string; // Roll No / Driver ID / Employee ID / Email
+  identifier: string;
   displayName: string;
   department?: string;
   phone: string;
+  status: 'active' | 'inactive';
+  assignedVehicleId?: string;
 }
 
 export interface DemoStop {
@@ -60,6 +62,7 @@ export interface DemoPassenger {
   assignedVehicleId: string;
   assignedRouteId: string;
   stopName: string;
+  department: string;
 }
 
 export interface DemoGPSStream {
@@ -151,4 +154,23 @@ export interface DemoNotification {
   category: 'trip' | 'delay' | 'attendance' | 'maintenance' | 'incident';
   timestamp: string;
   read: boolean;
+}
+
+export interface DemoFeedback {
+  id: string;
+  submittedBy: string;
+  institutionalId: string;
+  category: 'schedule' | 'vehicle' | 'staff' | 'route_stop';
+  subject: string;
+  message: string;
+  status: 'submitted' | 'reviewed';
+  submittedAt: string;
+}
+
+export interface DemoSystemSettings {
+  gpsMismatchThresholdMeters: number;
+  gpsStaleTimeoutSeconds: number;
+  defaultStudentSeatRatio: number;
+  enforcePreTripInspectionGate: boolean;
+  allowManualAttendanceFallback: boolean;
 }

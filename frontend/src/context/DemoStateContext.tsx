@@ -1,19 +1,23 @@
 import React, { createContext, useContext, useState } from 'react';
 import {
   INITIAL_DEMO_ATTENDANCE,
+  INITIAL_DEMO_FEEDBACK,
   INITIAL_DEMO_GPS,
   INITIAL_DEMO_INCIDENTS,
   INITIAL_DEMO_INSPECTION,
   INITIAL_DEMO_MAINTENANCE,
   INITIAL_DEMO_NOTIFICATIONS,
+  INITIAL_DEMO_SETTINGS,
   INITIAL_DEMO_TRIPS,
 } from '../data/demoData';
 import type {
   DemoAttendanceRecord,
+  DemoFeedback,
   DemoIncident,
   DemoInspectionItem,
   DemoMaintenanceRecord,
   DemoNotification,
+  DemoSystemSettings,
   DemoTrip,
   DemoVehicleGPS,
   GPSTrackingState,
@@ -27,6 +31,8 @@ interface DemoStateContextValue {
   maintenanceRecords: DemoMaintenanceRecord[];
   incidents: DemoIncident[];
   notifications: DemoNotification[];
+  feedbackList: DemoFeedback[];
+  systemSettings: DemoSystemSettings;
   offlineQueueMode: boolean;
   setOfflineQueueMode: (enabled: boolean) => void;
   updateInspectionItem: (itemId: string, status: DemoInspectionItem['status']) => void;
@@ -43,7 +49,11 @@ interface DemoStateContextValue {
   addDemoIncident: (incident: Omit<DemoIncident, 'id' | 'reportedAt' | 'status'>) => void;
   updateIncidentStatus: (incidentId: string, status: DemoIncident['status']) => void;
   addDemoMaintenance: (record: Omit<DemoMaintenanceRecord, 'id' | 'reportedAt' | 'status'>) => void;
+  updateMaintenanceStatus: (recordId: string, status: DemoMaintenanceRecord['status']) => void;
   markNotificationRead: (id: string) => void;
+  addBroadcastNotification: (notification: Omit<DemoNotification, 'id' | 'timestamp' | 'read'>) => void;
+  addFeedback: (feedback: Omit<DemoFeedback, 'id' | 'submittedAt' | 'status'>) => void;
+  updateSystemSettings: (patch: Partial<DemoSystemSettings>) => void;
 }
 
 const DemoStateContext = createContext<DemoStateContextValue | undefined>(undefined);
@@ -56,6 +66,8 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [maintenanceRecords, setMaintenanceRecords] = useState<DemoMaintenanceRecord[]>(INITIAL_DEMO_MAINTENANCE);
   const [incidents, setIncidents] = useState<DemoIncident[]>(INITIAL_DEMO_INCIDENTS);
   const [notifications, setNotifications] = useState<DemoNotification[]>(INITIAL_DEMO_NOTIFICATIONS);
+  const [feedbackList, setFeedbackList] = useState<DemoFeedback[]>(INITIAL_DEMO_FEEDBACK);
+  const [systemSettings, setSystemSettings] = useState<DemoSystemSettings>(INITIAL_DEMO_SETTINGS);
   const [offlineQueueMode, setOfflineQueueMode] = useState(false);
 
   const updateInspectionItem = (itemId: string, status: DemoInspectionItem['status']) => {
@@ -182,8 +194,40 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setMaintenanceRecords((prev) => [created, ...prev]);
   };
 
+  const updateMaintenanceStatus = (recordId: string, status: DemoMaintenanceRecord['status']) => {
+    setMaintenanceRecords((prev) =>
+      prev.map((m) => (m.id === recordId ? { ...m, status } : m))
+    );
+  };
+
   const markNotificationRead = (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const addBroadcastNotification = (
+    notification: Omit<DemoNotification, 'id' | 'timestamp' | 'read'>
+  ) => {
+    const created: DemoNotification = {
+      ...notification,
+      id: `not-${Date.now()}`,
+      timestamp: 'Just now',
+      read: false,
+    };
+    setNotifications((prev) => [created, ...prev]);
+  };
+
+  const addFeedback = (feedback: Omit<DemoFeedback, 'id' | 'submittedAt' | 'status'>) => {
+    const created: DemoFeedback = {
+      ...feedback,
+      id: `fb-${Date.now()}`,
+      submittedAt: new Date().toLocaleDateString(),
+      status: 'submitted',
+    };
+    setFeedbackList((prev) => [created, ...prev]);
+  };
+
+  const updateSystemSettings = (patch: Partial<DemoSystemSettings>) => {
+    setSystemSettings((prev) => ({ ...prev, ...patch }));
   };
 
   return (
@@ -196,6 +240,8 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         maintenanceRecords,
         incidents,
         notifications,
+        feedbackList,
+        systemSettings,
         offlineQueueMode,
         setOfflineQueueMode,
         updateInspectionItem,
@@ -206,7 +252,11 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addDemoIncident,
         updateIncidentStatus,
         addDemoMaintenance,
+        updateMaintenanceStatus,
         markNotificationRead,
+        addBroadcastNotification,
+        addFeedback,
+        updateSystemSettings,
       }}
     >
       {children}

@@ -12,21 +12,35 @@
 - Built typed, accessible reusable components across `ui/`, `data-display/`, `feedback/`, and `common/` with `MotionConfig reducedMotion="user"`.
 
 ### Phase 3 — Public Website Navbar
-- Configured `PUBLIC_NAV_ITEMS` and `LOGIN_PORTAL_ROUTE` in `src/config/navigation.ts`.
+- Configured `PUBLIC_NAV_ITEMS` and `LOGIN_PORTAL_ROUTE` in `src/config/publicNavigation.ts`.
 - Built `BrandLogo`, `NavigationLink`, `MobileNavigation`, `PublicNavbar`, and `PublicLayout`.
-- Configured `react-router-dom` routes (`/`, `/about`, `/features`, `/how-it-works`, `/contact`, `/login`) with minimal temporary placeholder pages.
 
-### Routing, Page Scaffolds, Layouts & Navigation Configs
-- Created all **61 page files** (`6` public, `10` student, `10` driver, `12` incharge, `18` admin, `5` shared utility).
-- Created `PortalLayout` foundation and role layouts (`StudentLayout`, `DriverLayout`, `InchargeLayout`, `AdminLayout`).
-- Created centralized route modules (`AppRoutes`, `PublicRoutes`, `StudentRoutes`, `DriverRoutes`, `InchargeRoutes`, `AdminRoutes`, `ProtectedRoute`, `RoleRoute`) and `AuthContext` guard interfaces.
-- Created modular navigation configs (`publicNavigation.ts`, `studentNavigation.ts`, `driverNavigation.ts`, `inchargeNavigation.ts`, `adminNavigation.ts`).
+### Phase 4 — Complete Frontend Audit, All 61 Pages, Shared Logic & Routing Fixes
+- **Routing & Auth Guard Fix**: Scoped `ProtectedRoute` and `RoleRoute` to explicit portal prefixes (`/student`, `/driver`, `/incharge`, `/admin`) and committed `AuthContext` dev-preview state synchronously with `localStorage` persistence (`import.meta.env.DEV` only).
+- **Shared Domain State**: Expanded `src/types/domain.ts`, `src/data/demoData.ts`, and `src/context/DemoStateContext.tsx` so boarding, occupancy, inspections, maintenance, incidents, GPS states, notifications, feedback, and settings synchronize across all four roles.
+- **Public Website (6/6)**: Implemented `Home` (Midnight Indigo hero + Golden Amber highlights + 3-stage workflow), `About`, `Features`, `HowItWorks`, `Contact`, and `Login`.
+- **Shared Utility Pages (5/5)**: Implemented `ForgotPassword`, `ResetPassword`, `AccessDenied`, `NotFound`, and `Offline`.
+- **Student Portal (10/10)**: Implemented `Dashboard`, `MyBus`, `LiveTracking`, `RoutesSchedule`, `MyAttendance`, `MyQRCode`, `Notifications`, `FeedbackComplaints`, `MyProfile`, and `Settings`.
+- **Driver Portal (10/10)**: Implemented `Dashboard`, `AssignedVehicle`, `RoutesSchedule`, `TripManagement`, `GPSSharing`, `VehicleInspection`, `MaintenanceBreakdown`, `Notifications`, `MyProfile`, and `Settings` with stationary-use notices and pre-trip safety dispatch gating.
+- **Bus Incharge Portal (12/12)**: Implemented `Dashboard`, `AssignedBus`, `TripManagement`, `LiveTrackingVerification`, `PassengerList`, `QRAttendance`, `AttendanceRecords`, `SeatOccupancy`, `IncidentDelayReporting`, `OfflineSync`, `Notifications`, and `ProfileSettings` with separate student (`60`) and faculty (`10`) capacity enforcement and duplicate boarding prevention.
+- **Transport Admin Portal (18/18)**: Implemented `Dashboard`, `AllUsers`, `StudentsFaculty`, `Drivers`, `BusIncharges`, `FleetManagement`, `RoutesStops`, `TripScheduling`, `LiveFleetTracking`, `DualGPSVerification`, `AttendanceManagement`, `SeatOccupancy`, `VehicleMaintenance`, `IncidentsEmergency`, `IntelligentRecovery` (deterministic rule-based screening), `ReportsAnalytics` (with CSV export), `Notifications`, and `SystemSettings`.
+- **Verification**: Zero `PageScaffold` placeholders remain; `npm run typecheck` and `npm run build` passed (`2826 modules transformed`).
 
-### Page Names & Basic Content
-- Updated `PageScaffold` and all **61 pages** (6 Public, 10 Student, 10 Driver, 12 Bus Incharge, 18 Transport Admin, 5 Shared Utility) with their exact institutional page names, role descriptions, and planned functional section summaries.
+### Public Website Redesign (Home, About, Features, How It Works, Contact)
+- Refined `PublicNavbar` active indicator to a subtle bottom underline and added `PublicFooter` to `PublicLayout`.
+- Created bespoke vector campus transit assets (`campus-bus-hero.svg`, `campus-boarding.svg`, `campus-recovery.svg`) and `src/styles/public.css`.
+- Redesigned `Home.tsx` (split-screen hero, interactive Dual GPS 4-state preview, separate student/faculty seat capacity bar, 4-stakeholder coordination list, breakdown recovery workflow, and portal CTA), `About.tsx` (visual problem-to-solution & stakeholder alignment), `Features.tsx` (alternating interactive demonstrations), `HowItWorks.tsx` (8-stage interactive lifecycle timeline), and `Contact.tsx` (split support form with validation, channel info, and transport FAQs).
 
-### Shared Portal Layout, Login Portal & Four Role Dashboards (Demo UI)
-- Built reusable `PortalLayout` (white collapsible sidebar, independent scroll, fixed logout, mobile drawer, topbar with breadcrumbs, notifications dropdown, and profile dropdown).
-- Built centralized typed demo data (`src/types/domain.ts`, `src/data/demoData.ts`, `src/context/DemoStateContext.tsx`) with cross-role consistency for Bus 07 and all four Dual GPS states (`dual_consistent`, `single_source`, `location_mismatch`, `offline`).
-- Built four-role `Login` portal with validation, password visibility toggle, and `import.meta.env.DEV`-only portal preview.
-- Implemented Student, Driver, Bus Incharge, and Transport Admin dashboards with local demonstration interactions.
+### Role-Specific Dashboard Redesign (Approved Blueprints)
+- Added flat hairline operational layout styles in `src/styles/dashboards.css` (zero KPI card grids, zero nested cards, zero decorative badges).
+- Implemented **Student Journey Interface** (`student/Dashboard.tsx`): focal pickup ETA header, horizontal route corridor strip, connected stop timeline, boarding history, and boarding pass/seat rail.
+- Implemented **Driver Vehicle Operations Console** (`driver/Dashboard.tsx`): stationary-use command bar with large Start/End Trip controls, inline pre-trip inspection table with safety dispatch gating, simulated GPS stream, and defect/breakdown/emergency preview form.
+- Implemented **Bus Incharge Boarding Workstation** (`incharge/Dashboard.tsx`): slim dual-capacity header (`60` student / `10` faculty) with offline queue toggle/sync, searchable passenger manifest table, QR/manual verification desk, recent boarding log, and quick incident logger.
+- Implemented **Transport Admin Fleet Command Center** (`admin/Dashboard.tsx`): single-line fleet status ticker, filterable active fleet & Dual GPS table, and prioritized operational queue for incidents, maintenance blocks, and standby recovery readiness.
+
+### Closed Institutional Login Redesign
+- Redesigned `src/pages/public/Login.tsx` into a single common login interface (`Institutional ID`, `Password`, show/hide toggle, `Sign in`, `Forgot password?`, `Account assistance`) with zero client-side role selection, zero public registration, and separated `import.meta.env.DEV`-only testing access.
+
+### Shared Authenticated Layout Redesign
+- Updated `tokens.css` and `portal.css` to `232px` expanded / `68px` collapsed sidebar widths, `42px` navigation rows, and `64px` topbar height.
+- Redesigned `PortalLayout.tsx` across all four portals: removed uppercase category headings and redundant breadcrumbs, positioned the collapse toggle cleanly in the sidebar header, added a compact bottom account menu with direct profile route access and logout, and streamlined the topbar to display only the current page title, notification control, profile menu, and `DEV`-only preview indicator.

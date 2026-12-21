@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#F4F6FA"/>
+  <!-- Network Nodes -->
+  <path d="M120 180 H320 L480 105" stroke="#143B70" stroke-width="2.5"/>
+  <path d="M320 180 L480 255" stroke="#D97706" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <!-- Primary Bus Node -->
+  <rect x="55" y="135" width="130" height="90" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+  <rect x="75" y="155" width="90" height="12" rx="3" fill="#FDF0F0"/>
+  <rect x="75" y="178" width="60" height="10" rx="3" fill="#E2E8F0"/>
+  <circle cx="120" cy="204" r="6" fill="#DC2626"/>
+  <!-- Rule Screening Engine Node -->
+  <rect x="255" y="125" width="130" height="110" rx="10" fill="#262650"/>
+  <rect x="275" y="150" width="90" height="10" rx="3" fill="#FBBF24"/>
+  <rect x="275" y="172" width="75" height="8" rx="3" fill="#94A3B8"/>
+  <rect x="275" y="190" width="85" height="8" rx="3" fill="#94A3B8"/>
+  <!-- Replacement Ready Node -->
+  <rect x="440" y="60" width="145" height="88" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <rect x="460" y="82" width="95" height="10" rx="3" fill="#E8FAF3"/>
+  <rect x="460" y="104" width="70" height="8" rx="3" fill="#CBD5E1"/>
+  <!-- Blocked Node -->
+  <rect x="440" y="212" width="145" height="88" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="460" y="234" width="95" height="10" rx="3" fill="#FFF9E5"/>
+  <rect x="460" y="256" width="70" height="8" rx="3" fill="#E2E8F0"/>
+</svg>

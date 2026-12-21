@@ -1,26 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  Bell,
-  Bus,
-  CalendarCheck,
-  Clock,
-  MapPin,
-  QrCode,
-  Route,
-  Users,
-} from 'lucide-react';
-import { ResponsiveGrid, SectionHeader } from '../../components/common';
-import {
-  Card,
-  DualGPSBadge,
-  ProgressBar,
-  StatCard,
-  StatusBadge,
-} from '../../components/data-display';
-import { Alert } from '../../components/feedback';
-import { Badge, Button } from '../../components/ui';
+import { DualGPSBadge, ProgressBar } from '../../components/data-display';
 import { useDemoState } from '../../context/DemoStateContext';
 import {
   DEMO_PASSENGERS_BUS_07,
@@ -42,258 +21,239 @@ export const StudentDashboard: React.FC = () => {
 
   const nextStop = route.stops.find((s) => s.name === student.stopName) ?? route.stops[2];
   const availableStudentSeats = Math.max(0, vehicle.studentSeats - activeTrip.occupiedStudentSeats);
-  const studentAttendanceCount = attendance.filter((a) => a.passengerId === student.id).length;
+  const myAttendance = attendance.filter((a) => a.passengerId === student.id);
   const studentNotifications = notifications.filter((n) => n.targetRoles.includes('student'));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <Alert variant="info" title="Demonstration Journey Data">
-        Displaying synthetic demonstration data for {student.name} ({student.institutionalId}) on{' '}
-        {vehicle.busNumber}. Simulated GPS locations are not live hardware telemetry.
-      </Alert>
-
-      <ResponsiveGrid columns={4}>
-        <StatCard
-          label="Assigned Bus"
-          value={vehicle.busNumber}
-          meta={`${route.code} • ${vehicle.registrationNumber}`}
-          tone="info"
-          icon={<Bus size={20} />}
-        />
-        <StatCard
-          label="Next Pickup Point"
-          value={nextStop.name}
-          meta={`Scheduled: ${nextStop.scheduledTime} • Est: ${nextStop.estimatedTime}`}
-          tone="warning"
-          icon={<Clock size={20} />}
-        />
-        <StatCard
-          label="Student Seats Available"
-          value={`${availableStudentSeats} / ${vehicle.studentSeats}`}
-          meta={`${activeTrip.occupiedStudentSeats} occupied on ${activeTrip.shift} trip`}
-          tone={availableStudentSeats > 5 ? 'success' : 'warning'}
-          icon={<Users size={20} />}
-        />
-        <StatCard
-          label="Boarding Status"
-          value={studentAttendanceCount > 0 ? 'Boarded' : 'Awaiting Pickup'}
-          meta={`QR ID: ${student.qrCodeToken}`}
-          tone={studentAttendanceCount > 0 ? 'success' : 'neutral'}
-          icon={<CalendarCheck size={20} />}
-        />
-      </ResponsiveGrid>
-
-      <ResponsiveGrid columns={2}>
-        <Card
-          title="Journey & Location Summary"
-          subtitle={`${route.name} (${route.origin} → ${route.destination})`}
-          action={<DualGPSBadge state={gps.state} />}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Top Journey Corridor Strip */}
+      <section className="tc-ops-surface" aria-label="Assigned bus journey summary">
+        <div
+          style={{
+            padding: '18px 20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '16px',
+            flexWrap: 'wrap',
+          }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <div
-              style={{
-                padding: 'var(--space-3)',
-                backgroundColor: 'var(--color-dashboard-bg)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border-default)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
-                <MapPin size={16} color="var(--color-primary-navy)" />
-                <span>Last Known Location (Demo)</span>
-              </div>
-              <p className="tc-body-text" style={{ marginTop: '4px' }}>
-                {gps.lastKnownLocationLabel}
-              </p>
-              <p className="tc-supporting-text" style={{ marginTop: '2px' }}>
-                Recorded at {gps.lastKnownTimestamp} • Driver accuracy ±{gps.driverStream.accuracyMeters}m
-              </p>
+          <div>
+            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+              {vehicle.busNumber} ({vehicle.registrationNumber}) • {route.code} {route.name} • Demo Data
             </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 'var(--space-3)',
-              }}
-            >
-              <div>
-                <div className="tc-supporting-text">Driver</div>
-                <div style={{ fontWeight: 600 }}>{driver.displayName}</div>
-                <div className="tc-supporting-text">{driver.phone}</div>
-              </div>
-              <div>
-                <div className="tc-supporting-text">Bus Incharge</div>
-                <div style={{ fontWeight: 600 }}>{incharge.displayName}</div>
-                <div className="tc-supporting-text">{incharge.phone}</div>
-              </div>
-            </div>
-
-            <ProgressBar
-              label="Student Seat Occupancy"
-              value={activeTrip.occupiedStudentSeats}
-              max={vehicle.studentSeats}
-              tone={availableStudentSeats > 5 ? 'info' : 'warning'}
-            />
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-              <Link to="/student/my-bus">
-                <Button variant="secondary" size="sm" rightIcon={<ArrowRight size={14} />}>
-                  My Bus
-                </Button>
-              </Link>
-              <Link to="/student/live-tracking">
-                <Button variant="primary" size="sm" rightIcon={<ArrowRight size={14} />}>
-                  Live Tracking
-                </Button>
-              </Link>
-              <Link to="/student/routes-schedule">
-                <Button variant="outline" size="sm" rightIcon={<Route size={14} />}>
-                  Routes &amp; Schedule
-                </Button>
-              </Link>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap', marginTop: '6px' }}>
+              <span className="tc-tabular" style={{ fontSize: '28px', fontWeight: 700, color: 'var(--color-primary-navy)', lineHeight: 1.1 }}>
+                {nextStop.estimatedTime}
+              </span>
+              <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                Est. arrival at {nextStop.name} (Your Stop)
+              </span>
+              <span className="tc-supporting-text tc-tabular">
+                Scheduled {nextStop.scheduledTime}
+                {activeTrip.delayMinutes > 0 ? ` • +${activeTrip.delayMinutes} min delay` : ' • On time'}
+              </span>
             </div>
           </div>
-        </Card>
 
-        <Card
-          title="Route Progress Timeline"
-          subtitle={`Campus ETA: ${activeTrip.estimatedArrival} (Scheduled ${activeTrip.scheduledArrival})`}
-          action={
-            <StatusBadge
-              label={activeTrip.delayMinutes > 0 ? `+${activeTrip.delayMinutes} min delay` : 'On Time'}
-              tone={activeTrip.delayMinutes > 0 ? 'warning' : 'success'}
-            />
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {route.stops.map((stop) => (
-              <div
-                key={stop.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--color-border-subtle)',
-                  backgroundColor:
-                    stop.status === 'next' ? 'var(--color-soft-blue)' : 'var(--color-white)',
-                }}
+          <div style={{ textAlign: 'right' }}>
+            <DualGPSBadge state={gps.state} />
+            <div className="tc-supporting-text" style={{ marginTop: '6px' }}>
+              {gps.state === 'offline'
+                ? `Last known: ${gps.lastKnownLocationLabel} (${gps.lastKnownTimestamp})`
+                : `${gps.lastKnownLocationLabel} • ${gps.lastKnownTimestamp}`}
+            </div>
+          </div>
+        </div>
+
+        <div className="tc-corridor-strip" aria-label="Route corridor progress">
+          {route.stops.map((stop, idx) => (
+            <React.Fragment key={stop.id}>
+              {idx > 0 && <span className="tc-corridor-line" aria-hidden="true" />}
+              <span
+                className={`tc-corridor-node ${
+                  stop.name === student.stopName || stop.status === 'next' ? 'tc-corridor-node--active' : ''
+                }`}
               >
-                <div>
-                  <div style={{ fontWeight: stop.status === 'next' ? 600 : 500, fontSize: '14px' }}>
-                    {stop.name}
-                    {stop.name === student.stopName && (
-                      <Badge variant="info" className="ml-2">
-                        Your Stop
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="tc-supporting-text">
-                    Scheduled {stop.scheduledTime} • Est. {stop.estimatedTime}
-                  </div>
-                </div>
-                <StatusBadge
-                  label={
+                <span
+                  className={`tc-stop-dot ${
                     stop.status === 'completed'
-                      ? 'Passed'
+                      ? 'tc-stop-dot--passed'
                       : stop.status === 'next'
-                        ? 'Next Stop'
-                        : 'Upcoming'
-                  }
-                  tone={
-                    stop.status === 'completed'
-                      ? 'success'
-                      : stop.status === 'next'
-                        ? 'info'
-                        : 'neutral'
-                  }
+                        ? 'tc-stop-dot--next'
+                        : ''
+                  }`}
                 />
-              </div>
-            ))}
-          </div>
-        </Card>
-      </ResponsiveGrid>
+                <span>{stop.name}</span>
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+      </section>
 
-      <ResponsiveGrid columns={2}>
-        <Card
-          title="Demo Student QR Identity"
-          subtitle="Present institutional ID or QR pass to the Bus Incharge upon boarding."
-          action={
-            <Link to="/student/qr-code">
-              <Button variant="secondary" size="sm" leftIcon={<QrCode size={14} />}>
-                Open My QR Code
-              </Button>
-            </Link>
-          }
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--space-4)',
-              padding: 'var(--space-4)',
-              backgroundColor: 'var(--color-dashboard-bg)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--color-border-default)',
-            }}
-          >
+      {/* Asymmetric 62 / 38 Split */}
+      <div className="tc-layout-student">
+        {/* Left: Connected Stop Timeline + Boarding History */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Stop-by-Stop Journey Timeline</h2>
+              <span className="tc-supporting-text tc-tabular">
+                Campus ETA: {activeTrip.estimatedArrival}
+              </span>
+            </div>
+            <div className="tc-ops-surface__body">
+              <div className="tc-stop-timeline">
+                {route.stops.map((stop) => {
+                  const isMine = stop.name === student.stopName;
+                  return (
+                    <div key={stop.id} className="tc-stop-item">
+                      <span className="tc-tabular" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                        {stop.estimatedTime}
+                      </span>
+                      <span
+                        className={`tc-stop-dot ${
+                          stop.status === 'completed'
+                            ? 'tc-stop-dot--passed'
+                            : stop.status === 'next'
+                              ? 'tc-stop-dot--next'
+                              : ''
+                        }`}
+                      />
+                      <div>
+                        <div style={{ fontSize: '14px', fontWeight: isMine ? 700 : 500, color: isMine ? 'var(--color-primary-navy)' : 'var(--color-text-primary)' }}>
+                          {stop.name} {isMine ? '(Your Pickup Stop)' : ''}
+                        </div>
+                        <div className="tc-supporting-text tc-tabular">
+                          Scheduled {stop.scheduledTime}
+                        </div>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          color:
+                            stop.status === 'completed'
+                              ? 'var(--color-status-success)'
+                              : stop.status === 'next'
+                                ? 'var(--color-primary-navy)'
+                                : 'var(--color-text-muted)',
+                        }}
+                      >
+                        {stop.status === 'completed' ? 'Passed' : stop.status === 'next' ? 'Next' : 'Upcoming'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Recent Boarding Attendance (Demo)</h2>
+              <span className="tc-supporting-text">{student.institutionalId}</span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tc-table">
+                <thead>
+                  <tr>
+                    <th>Trip</th>
+                    <th>Method</th>
+                    <th>Boarded At</th>
+                    <th>Sync</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {myAttendance.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="tc-supporting-text">
+                        Awaiting boarding scan on {activeTrip.shift} trip.
+                      </td>
+                    </tr>
+                  ) : (
+                    myAttendance.map((rec) => (
+                      <tr key={rec.id}>
+                        <td className="tc-tabular">{rec.tripId}</td>
+                        <td>{rec.method === 'qr_preview' ? 'QR Scan' : `Manual (${rec.reason ?? 'Fallback'})`}</td>
+                        <td className="tc-tabular">{rec.boardedAt}</td>
+                        <td style={{ color: rec.syncStatus === 'synced' ? 'var(--color-status-success)' : 'var(--color-status-warning-text)', fontWeight: 600 }}>
+                          {rec.syncStatus === 'synced' ? 'Synced' : 'Pending Offline'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        {/* Right: Boarding Pass, Seat Capacity, Staff, Alerts */}
+        <aside className="tc-ops-surface" aria-label="Boarding pass and trip details">
+          <div className="tc-ops-surface__head">
+            <h2 className="tc-ops-surface__title">Passenger Boarding Pass</h2>
+            <span
+              style={{
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: myAttendance.length > 0 ? 'var(--color-status-success)' : 'var(--color-primary-navy)',
+              }}
+            >
+              {myAttendance.length > 0 ? 'Boarded Today' : 'Awaiting Pickup'}
+            </span>
+          </div>
+
+          <div className="tc-ops-surface__body" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div>
-              <div className="tc-supporting-text">Passenger Token (Demo)</div>
-              <div style={{ fontWeight: 700, fontSize: '18px', color: 'var(--color-primary-navy)' }}>
+              <div className="tc-supporting-text">Institutional QR Identifier (Demo)</div>
+              <div className="tc-tabular" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-primary-navy)', marginTop: '2px' }}>
                 {student.qrCodeToken}
               </div>
-              <div className="tc-supporting-text" style={{ marginTop: '4px' }}>
-                {student.name} • {vehicle.busNumber} • {student.stopName}
+              <div className="tc-supporting-text" style={{ marginTop: '2px' }}>
+                {student.name} • {student.department}
               </div>
             </div>
-            <Link to="/student/attendance">
-              <Button variant="outline" size="sm">
-                My Attendance
-              </Button>
-            </Link>
-          </div>
-        </Card>
 
-        <Card
-          title="Recent Route & Delay Notifications"
-          action={
-            <Link to="/student/notifications">
-              <Button variant="ghost" size="sm" leftIcon={<Bell size={14} />}>
-                View All
-              </Button>
-            </Link>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {studentNotifications.map((notif) => (
-              <div
-                key={notif.id}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--color-border-default)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontWeight: 600, fontSize: '13.5px' }}>{notif.title}</span>
-                  <span className="tc-supporting-text">{notif.timestamp}</span>
-                </div>
-                <p className="tc-supporting-text" style={{ marginTop: '4px' }}>
-                  {notif.message}
-                </p>
+            <div style={{ borderTop: '1px solid var(--color-border-subtle)', paddingTop: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13.5px' }}>
+                <span style={{ fontWeight: 600 }}>Student Seat Availability</span>
+                <span className="tc-tabular" style={{ fontWeight: 700 }}>
+                  {availableStudentSeats} of {vehicle.studentSeats} open
+                </span>
               </div>
-            ))}
-          </div>
-        </Card>
-      </ResponsiveGrid>
+              <ProgressBar
+                value={activeTrip.occupiedStudentSeats}
+                max={vehicle.studentSeats}
+                showValue={false}
+                tone={availableStudentSeats > 5 ? 'info' : 'warning'}
+              />
+            </div>
 
-      <SectionHeader
-        title="Quick Portal Navigation"
-        subtitle="Jump directly to your student transportation pages."
-      />
+            <div style={{ borderTop: '1px solid var(--color-border-subtle)', paddingTop: '16px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>Assigned Bus Staff</div>
+              <div className="tc-ops-row">
+                <span className="tc-supporting-text">Driver</span>
+                <span style={{ fontSize: '13.5px', fontWeight: 500 }}>{driver.displayName} • {driver.phone}</span>
+              </div>
+              <div className="tc-ops-row">
+                <span className="tc-supporting-text">Bus Incharge</span>
+                <span style={{ fontSize: '13.5px', fontWeight: 500 }}>{incharge.displayName} • {incharge.phone}</span>
+              </div>
+            </div>
+
+            <div style={{ borderTop: '1px solid var(--color-border-subtle)', paddingTop: '16px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>Route &amp; Delay Notices</div>
+              {studentNotifications.map((n) => (
+                <div key={n.id} className="tc-ops-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                  <div style={{ fontSize: '13.5px', fontWeight: 600 }}>{n.title}</div>
+                  <div className="tc-supporting-text">{n.message}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 };

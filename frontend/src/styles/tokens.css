@@ -47,9 +47,9 @@
   /* Layout Dimensions */
   --max-content-width: 1280px;
   --dashboard-padding: 32px;
-  --sidebar-expanded-width: 250px;
-  --sidebar-collapsed-width: 72px;
-  --dashboard-header-height: 72px;
+  --sidebar-expanded-width: 232px;
+  --sidebar-collapsed-width: 68px;
+  --dashboard-header-height: 64px;
   --public-navbar-height: 80px;
   --card-padding: 20px;
 

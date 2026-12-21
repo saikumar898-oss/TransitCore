@@ -4,6 +4,8 @@
 @import './components.css';
 @import './navbar.css';
 @import './portal.css';
+@import './public.css';
+@import './dashboards.css';
 
 *,
 *::before,

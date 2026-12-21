@@ -1,100 +1,36 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  Bus,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  Lock,
-  ShieldCheck,
-  UserCheck,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { Container } from '../../components/common';
-import { Card } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
-import { Badge, Button, Divider, IconButton, Input } from '../../components/ui';
+import { Button, IconButton, Input } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types/auth';
 
-interface RoleConfig {
-  role: UserRole;
-  label: string;
-  identifierLabel: string;
-  identifierPlaceholder: string;
-  inputType: 'text' | 'email';
-  dashboardPath: string;
-  icon: React.ReactNode;
-}
-
-const ROLE_OPTIONS: RoleConfig[] = [
-  {
-    role: 'student',
-    label: 'Student',
-    identifierLabel: 'Student ID / Roll Number',
-    identifierPlaceholder: 'e.g. 22CS104',
-    inputType: 'text',
-    dashboardPath: '/student/dashboard',
-    icon: <GraduationCap size={16} />,
-  },
-  {
-    role: 'driver',
-    label: 'Driver',
-    identifierLabel: 'Driver ID',
-    identifierPlaceholder: 'e.g. DRV-107',
-    inputType: 'text',
-    dashboardPath: '/driver/dashboard',
-    icon: <Bus size={16} />,
-  },
-  {
-    role: 'incharge',
-    label: 'Bus Incharge',
-    identifierLabel: 'Employee ID',
-    identifierPlaceholder: 'e.g. EMP-207',
-    inputType: 'text',
-    dashboardPath: '/incharge/dashboard',
-    icon: <UserCheck size={16} />,
-  },
-  {
-    role: 'admin',
-    label: 'Transport Admin',
-    identifierLabel: 'Institutional Email',
-    identifierPlaceholder: 'e.g. transport.admin@campus.edu',
-    inputType: 'email',
-    dashboardPath: '/admin/dashboard',
-    icon: <ShieldCheck size={16} />,
-  },
-];
+const ROLE_DASHBOARDS: Record<UserRole, string> = {
+  student: '/student/dashboard',
+  driver: '/driver/dashboard',
+  incharge: '/incharge/dashboard',
+  admin: '/admin/dashboard',
+};
 
 export const Login: React.FC = () => {
-  const [selectedRole, setSelectedRole] = useState<UserRole>('student');
-  const [identifier, setIdentifier] = useState('');
+  const [institutionalId, setInstitutionalId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
-  const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{ institutionalId?: string; password?: string }>({});
+  const [authStatusMessage, setAuthStatusMessage] = useState<string | null>(null);
+  const [devRole, setDevRole] = useState<UserRole>('student');
 
   const navigate = useNavigate();
   const { setDevPreviewRole } = useAuth();
-  const activeRole = ROLE_OPTIONS.find((r) => r.role === selectedRole) ?? ROLE_OPTIONS[0];
-
-  const handleRoleSwitch = (role: UserRole) => {
-    setSelectedRole(role);
-    setIdentifier('');
-    setPassword('');
-    setErrors({});
-    setFormNotice(null);
-  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const nextErrors: { identifier?: string; password?: string } = {};
+    const nextErrors: { institutionalId?: string; password?: string } = {};
 
-    const trimmedId = identifier.trim();
-    if (!trimmedId) {
-      nextErrors.identifier = `${activeRole.identifierLabel} is required.`;
-    } else if (activeRole.role === 'admin' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedId)) {
-      nextErrors.identifier = 'Enter a valid institutional email address.';
+    if (!institutionalId.trim()) {
+      nextErrors.institutionalId = 'Institutional ID is required.';
     }
 
     if (!password) {
@@ -106,179 +42,193 @@ export const Login: React.FC = () => {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // Do not accept or store real credentials in this UI preview phase.
+    // Never trust client-side role selection or store/simulate real credentials.
     setPassword('');
-    setFormNotice(
-      `Firebase Authentication is not active in this frontend UI phase. No credentials were stored. Use the Development-Only Portal Preview below to inspect the ${activeRole.label} dashboard.`
+    setAuthStatusMessage(
+      'Firebase Authentication and backend credential verification are not connected yet. Role resolution will occur server-side once integrated.'
     );
   };
 
-  const handleDevPreview = (roleConfig: RoleConfig) => {
+  const handleDevAccess = () => {
     if (!import.meta.env.DEV) return;
-    setDevPreviewRole(roleConfig.role);
-    navigate(roleConfig.dashboardPath);
+    setDevPreviewRole(devRole);
+    navigate(ROLE_DASHBOARDS[devRole]);
   };
 
   return (
     <Container>
       <div
         style={{
-          padding: 'var(--space-10) 0',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 'var(--space-8)',
-          alignItems: 'start',
-          maxWidth: '980px',
-          margin: '0 auto',
+          minHeight: 'calc(100vh - 280px)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '48px 0',
         }}
       >
-        <Card
-          title="Institutional Login Portal"
-          subtitle="Select your campus transportation role to sign in."
-        >
-          <div
-            role="tablist"
-            aria-label="Select user role"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: 'var(--space-2)',
-              marginBottom: 'var(--space-5)',
-            }}
-          >
-            {ROLE_OPTIONS.map((option) => {
-              const isSelected = option.role === selectedRole;
-              return (
-                <button
-                  key={option.role}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => handleRoleSwitch(option.role)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-2)',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-control)',
-                    border: `1px solid ${
-                      isSelected ? 'var(--color-primary-navy)' : 'var(--color-border-default)'
-                    }`,
-                    backgroundColor: isSelected ? 'var(--color-soft-blue)' : 'var(--color-white)',
-                    color: isSelected ? 'var(--color-primary-navy)' : 'var(--color-text-secondary)',
-                    fontWeight: isSelected ? 600 : 500,
-                    fontSize: '13.5px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span aria-hidden="true" style={{ display: 'inline-flex' }}>
-                    {option.icon}
-                  </span>
-                  <span>{option.label}</span>
-                </button>
-              );
-            })}
+        <div style={{ width: '100%', maxWidth: '420px' }}>
+          {/* Minimal Institutional Header */}
+          <div style={{ marginBottom: '24px' }}>
+            <div className="tc-pub-eyebrow">Closed Institutional Access</div>
+            <h1
+              style={{
+                fontSize: '26px',
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                color: 'var(--color-midnight-indigo)',
+                lineHeight: 1.2,
+              }}
+            >
+              Sign in to TransitCore
+            </h1>
+            <p className="tc-supporting-text" style={{ marginTop: '6px' }}>
+              Enter your Transport Admin–issued institutional ID and password. Your portal role is
+              verified automatically on sign-in.
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <Input
-              label={activeRole.identifierLabel}
-              type={activeRole.inputType}
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder={activeRole.identifierPlaceholder}
-              error={errors.identifier}
-              required
-              autoComplete="off"
-            />
+          {/* Single Common Login Surface */}
+          <div className="tc-pub-panel" style={{ padding: '28px' }}>
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+            >
+              <Input
+                label="Institutional ID"
+                type="text"
+                value={institutionalId}
+                onChange={(e) => {
+                  setInstitutionalId(e.target.value);
+                  setAuthStatusMessage(null);
+                }}
+                placeholder="Enter your institutional ID"
+                leftIcon={<User size={15} />}
+                error={errors.institutionalId}
+                required
+                autoComplete="username"
+              />
 
-            <div>
-              <div style={{ position: 'relative' }}>
-                <Input
-                  label="Password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  leftIcon={<Lock size={15} />}
-                  error={errors.password}
-                  required
-                  autoComplete="off"
-                />
-                <div style={{ position: 'absolute', right: '4px', top: '28px' }}>
-                  <IconButton
-                    size="sm"
-                    variant="ghost"
-                    label={showPassword ? 'Hide password' : 'Show password'}
-                    icon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    onClick={() => setShowPassword((prev) => !prev)}
+              <div>
+                <div style={{ position: 'relative' }}>
+                  <Input
+                    label="Password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setAuthStatusMessage(null);
+                    }}
+                    placeholder="Enter your password"
+                    leftIcon={<Lock size={15} />}
+                    error={errors.password}
+                    required
+                    autoComplete="current-password"
                   />
+                  <div style={{ position: 'absolute', right: '4px', top: '28px' }}>
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      label={showPassword ? 'Hide password' : 'Show password'}
+                      icon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    />
+                  </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-                <Link
-                  to="/forgot-password"
-                  style={{ fontSize: '13px', fontWeight: 500, color: 'var(--color-primary-navy)' }}
-                >
-                  Forgot password?
-                </Link>
-              </div>
-            </div>
 
-            {formNotice && (
-              <Alert variant="info" title="UI Preview Mode">
-                {formNotice}
-              </Alert>
-            )}
+              {authStatusMessage && (
+                <Alert variant="info" title="Authentication Pending Integration">
+                  {authStatusMessage}
+                </Alert>
+              )}
 
-            <Button type="submit" variant="primary" fullWidth rightIcon={<ArrowRight size={16} />}>
-              Sign In as {activeRole.label}
-            </Button>
-          </form>
-        </Card>
+              <Button type="submit" variant="primary" size="lg" fullWidth rightIcon={<ArrowRight size={16} />}>
+                Sign in
+              </Button>
+            </form>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <Card
-            title="Authentication Notice"
-            subtitle="Role verification & access enforcement"
-          >
-            <p className="tc-supporting-text">
-              TransitCore verifies institutional roles on the backend via Firebase Authentication
-              before granting portal access. Role selection on this screen is never trusted without
-              token verification.
-            </p>
-          </Card>
-
-          {import.meta.env.DEV && (
-            <Card
-              title="Development-Only Portal Preview"
-              subtitle="Not real authentication — disabled in production builds."
-              action={<Badge variant="warning">DEV ONLY</Badge>}
+            {/* Account Assistance */}
+            <div
+              style={{
+                marginTop: '18px',
+                paddingTop: '16px',
+                borderTop: '1px solid var(--color-border-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+                fontSize: '13px',
+              }}
             >
-              <p className="tc-supporting-text" style={{ marginBottom: 'var(--space-4)' }}>
-                Preview any role dashboard using centralized synthetic demonstration data (Bus 07 &amp;
-                campus fleet):
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                {ROLE_OPTIONS.map((option) => (
-                  <Button
-                    key={option.role}
-                    variant="secondary"
-                    fullWidth
-                    leftIcon={option.icon}
-                    rightIcon={<ArrowRight size={15} />}
-                    onClick={() => handleDevPreview(option)}
-                  >
-                    Preview {option.label} Dashboard
-                  </Button>
-                ))}
+              <Link
+                to="/forgot-password"
+                style={{ fontWeight: 500, color: 'var(--color-primary-navy)' }}
+              >
+                Forgot password?
+              </Link>
+              <Link to="/contact" style={{ color: 'var(--color-text-secondary)' }}>
+                Account assistance
+              </Link>
+            </div>
+          </div>
+
+          <p
+            className="tc-supporting-text"
+            style={{ marginTop: '14px', textAlign: 'center', fontSize: '12.5px' }}
+          >
+            Accounts are provisioned exclusively by your Transport Admin. Public registration is not
+            available.
+          </p>
+
+          {/* Separate Development-Only Testing Access (disabled in production) */}
+          {import.meta.env.DEV && (
+            <details
+              style={{
+                marginTop: '24px',
+                padding: '12px 16px',
+                backgroundColor: 'var(--color-dashboard-bg)',
+                border: '1px dashed var(--color-border-default)',
+                borderRadius: 'var(--radius-control)',
+              }}
+            >
+              <summary
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                Development Testing Access (DEV build only)
+              </summary>
+              <div
+                style={{
+                  marginTop: '12px',
+                  display: 'flex',
+                  gap: '8px',
+                  alignItems: 'center',
+                }}
+              >
+                <select
+                  aria-label="Select development preview role"
+                  className="tc-select"
+                  style={{ height: '36px', flex: 1 }}
+                  value={devRole}
+                  onChange={(e) => setDevRole(e.target.value as UserRole)}
+                >
+                  <option value="student">student</option>
+                  <option value="driver">driver</option>
+                  <option value="incharge">incharge</option>
+                  <option value="admin">admin</option>
+                </select>
+                <Button size="sm" variant="secondary" onClick={handleDevAccess}>
+                  Open Portal
+                </Button>
               </div>
-              <Divider />
-              <p className="tc-supporting-text" style={{ fontSize: '12px' }}>
-                Preview mode sets an in-session development flag (`import.meta.env.DEV` only) and
-                does not represent authenticated production access.
-              </p>
-            </Card>
+            </details>
           )}
         </div>
       </div>

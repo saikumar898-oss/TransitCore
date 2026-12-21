@@ -1,11 +1,13 @@
 import type {
   DemoAttendanceRecord,
+  DemoFeedback,
   DemoIncident,
   DemoInspectionItem,
   DemoMaintenanceRecord,
   DemoNotification,
   DemoPassenger,
   DemoRoute,
+  DemoSystemSettings,
   DemoTrip,
   DemoUser,
   DemoVehicle,
@@ -20,6 +22,8 @@ export const DEMO_USERS: Record<string, DemoUser> = {
     displayName: 'Aarav Sharma',
     department: 'B.Tech Computer Science',
     phone: '+91 98400 11204',
+    status: 'active',
+    assignedVehicleId: 'veh-07',
   },
   driver: {
     uid: 'drv-107',
@@ -27,6 +31,8 @@ export const DEMO_USERS: Record<string, DemoUser> = {
     identifier: 'DRV-107',
     displayName: 'Rajesh Kumar',
     phone: '+91 98400 22107',
+    status: 'active',
+    assignedVehicleId: 'veh-07',
   },
   incharge: {
     uid: 'inc-207',
@@ -35,6 +41,8 @@ export const DEMO_USERS: Record<string, DemoUser> = {
     displayName: 'Meenakshi Sundaram',
     department: 'Transport Operations',
     phone: '+91 98400 33207',
+    status: 'active',
+    assignedVehicleId: 'veh-07',
   },
   admin: {
     uid: 'adm-001',
@@ -43,8 +51,82 @@ export const DEMO_USERS: Record<string, DemoUser> = {
     displayName: 'Dr. Kavitha Nair',
     department: 'Central Transport Office',
     phone: '+91 98400 44001',
+    status: 'active',
   },
 };
+
+export const DEMO_STAFF_DIRECTORY: DemoUser[] = [
+  DEMO_USERS.student,
+  DEMO_USERS.driver,
+  DEMO_USERS.incharge,
+  DEMO_USERS.admin,
+  {
+    uid: 'drv-103',
+    role: 'driver',
+    identifier: 'DRV-103',
+    displayName: 'Suresh Babu',
+    phone: '+91 98400 22103',
+    status: 'active',
+    assignedVehicleId: 'veh-03',
+  },
+  {
+    uid: 'drv-111',
+    role: 'driver',
+    identifier: 'DRV-111',
+    displayName: 'Prakash Rao',
+    phone: '+91 98400 22111',
+    status: 'active',
+    assignedVehicleId: 'veh-11',
+  },
+  {
+    uid: 'drv-114',
+    role: 'driver',
+    identifier: 'DRV-114',
+    displayName: 'Venkatesh M',
+    phone: '+91 98400 22114',
+    status: 'active',
+    assignedVehicleId: 'veh-14',
+  },
+  {
+    uid: 'drv-119',
+    role: 'driver',
+    identifier: 'DRV-119',
+    displayName: 'Karthik S',
+    phone: '+91 98400 22119',
+    status: 'inactive',
+    assignedVehicleId: 'veh-19',
+  },
+  {
+    uid: 'inc-203',
+    role: 'incharge',
+    identifier: 'EMP-203',
+    displayName: 'Anitha Krishnan',
+    department: 'Transport Operations',
+    phone: '+91 98400 33203',
+    status: 'active',
+    assignedVehicleId: 'veh-03',
+  },
+  {
+    uid: 'inc-211',
+    role: 'incharge',
+    identifier: 'EMP-211',
+    displayName: 'Ramesh Iyer',
+    department: 'Transport Operations',
+    phone: '+91 98400 33211',
+    status: 'active',
+    assignedVehicleId: 'veh-11',
+  },
+  {
+    uid: 'inc-214',
+    role: 'incharge',
+    identifier: 'EMP-214',
+    displayName: 'Deepa Nair',
+    department: 'Transport Operations',
+    phone: '+91 98400 33214',
+    status: 'active',
+    assignedVehicleId: 'veh-14',
+  },
+];
 
 export const DEMO_ROUTES: DemoRoute[] = [
   {
@@ -257,6 +339,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Science Park',
+    department: 'B.Tech Computer Science',
   },
   {
     id: 'stu-22ec041',
@@ -267,6 +350,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Metro Junction',
+    department: 'B.Tech Electronics',
   },
   {
     id: 'stu-23me018',
@@ -277,6 +361,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Tech Gate',
+    department: 'B.Tech Mechanical',
   },
   {
     id: 'stu-24ai009',
@@ -287,6 +372,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Science Park',
+    department: 'B.Tech AI & Data Science',
   },
   {
     id: 'fac-3102',
@@ -297,6 +383,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Metro Junction',
+    department: 'Department of Mathematics',
   },
   {
     id: 'fac-3115',
@@ -307,6 +394,7 @@ export const DEMO_PASSENGERS_BUS_07: DemoPassenger[] = [
     assignedVehicleId: 'veh-07',
     assignedRouteId: 'route-04',
     stopName: 'Tech Gate',
+    department: 'Department of Physics',
   },
 ];
 
@@ -543,3 +631,24 @@ export const INITIAL_DEMO_NOTIFICATIONS: DemoNotification[] = [
     read: true,
   },
 ];
+
+export const INITIAL_DEMO_FEEDBACK: DemoFeedback[] = [
+  {
+    id: 'fb-01',
+    submittedBy: 'Aarav Sharma',
+    institutionalId: '22CS104',
+    category: 'schedule',
+    subject: 'Science Park morning stop timing',
+    message: 'Requesting 2-minute buffer at Science Park during exam weeks.',
+    status: 'reviewed',
+    submittedAt: '2026-12-18',
+  },
+];
+
+export const INITIAL_DEMO_SETTINGS: DemoSystemSettings = {
+  gpsMismatchThresholdMeters: 250,
+  gpsStaleTimeoutSeconds: 90,
+  defaultStudentSeatRatio: 85,
+  enforcePreTripInspectionGate: true,
+  allowManualAttendanceFallback: true,
+};

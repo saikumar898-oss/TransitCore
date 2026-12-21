@@ -1,33 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertOctagon,
-  ArrowRight,
-  Bus,
-  CheckCircle2,
-  Search,
-  Sparkles,
-  Users,
-  Wrench,
-} from 'lucide-react';
-import { ResponsiveGrid } from '../../components/common';
-import {
-  Card,
-  DataTable,
-  DualGPSBadge,
-  ProgressBar,
-  StatCard,
-  StatusBadge,
-} from '../../components/data-display';
-import { Alert, Modal } from '../../components/feedback';
-import { Badge, Button, Input, Select } from '../../components/ui';
+import { DualGPSBadge } from '../../components/data-display';
+import { Modal } from '../../components/feedback';
+import { Button, Input, Select } from '../../components/ui';
 import { useDemoState } from '../../context/DemoStateContext';
 import { DEMO_ROUTES, DEMO_VEHICLES } from '../../data/demoData';
 import type { DemoIncident, DemoVehicle } from '../../types/domain';
 
 export const AdminDashboard: React.FC = () => {
-  const { trips, gpsRecords, attendance, maintenanceRecords, incidents, updateIncidentStatus } =
-    useDemoState();
+  const { trips, gpsRecords, maintenanceRecords, incidents, updateIncidentStatus } = useDemoState();
 
   const [vehicleSearch, setVehicleSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -37,7 +18,6 @@ export const AdminDashboard: React.FC = () => {
   const [selectedVehicle, setSelectedVehicle] = useState<DemoVehicle | null>(null);
   const [selectedIncident, setSelectedIncident] = useState<DemoIncident | null>(null);
 
-  // Calculated dynamically from centralized demo state
   const totalVehicles = DEMO_VEHICLES.length;
   const activeVehicles = DEMO_VEHICLES.filter((v) => v.status === 'active').length;
   const availableVehicles = DEMO_VEHICLES.filter((v) => v.status === 'available').length;
@@ -50,6 +30,9 @@ export const AdminDashboard: React.FC = () => {
     0
   );
   const unresolvedIncidents = incidents.filter((i) => i.status !== 'resolved');
+  const gpsAnomalies = gpsRecords.filter(
+    (g) => g.state === 'location_mismatch' || g.state === 'single_source'
+  ).length;
 
   const filteredVehicles = useMemo(() => {
     const q = vehicleSearch.trim().toLowerCase();
@@ -66,282 +49,244 @@ export const AdminDashboard: React.FC = () => {
     });
   }, [vehicleSearch, statusFilter, routeFilter]);
 
-  const filteredIncidents = useMemo(() => {
-    return incidents.filter((i) => severityFilter === 'all' || i.severity === severityFilter);
-  }, [incidents, severityFilter]);
+  const filteredIncidents = useMemo(
+    () => incidents.filter((i) => severityFilter === 'all' || i.severity === severityFilter),
+    [incidents, severityFilter]
+  );
+
+  const standbyEligible = DEMO_VEHICLES.filter((v) => v.status === 'available' && v.readinessConfirmed);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <Alert variant="info" title="Transportation Command Centre (Demonstration Data)">
-        All fleet totals, occupancy metrics, Dual GPS states, and incident timelines below are
-        computed dynamically from the shared TransitCore demonstration dataset.
-      </Alert>
-
-      <ResponsiveGrid columns={4}>
-        <StatCard
-          label="Total Fleet Vehicles"
-          value={totalVehicles}
-          meta={`${activeVehicles} active • ${availableVehicles} standby • ${maintenanceVehicles} maintenance`}
-          tone="info"
-          icon={<Bus size={20} />}
-        />
-        <StatCard
-          label="Active Trips"
-          value={activeTrips.length}
-          meta={`${trips.filter((t) => t.status === 'delayed').length} delayed`}
-          tone={trips.some((t) => t.status === 'delayed') ? 'warning' : 'success'}
-          icon={<CheckCircle2 size={20} />}
-        />
-        <StatCard
-          label="Fleet Occupancy"
-          value={`${totalOccupiedSeats} / ${totalFleetSeats}`}
-          meta={`${attendance.length} recent boarding records`}
-          tone="success"
-          icon={<Users size={20} />}
-        />
-        <StatCard
-          label="Unresolved Incidents"
-          value={unresolvedIncidents.length}
-          meta={`${maintenanceRecords.filter((m) => m.status === 'open').length} open maintenance`}
-          tone={unresolvedIncidents.length > 0 ? 'danger' : 'neutral'}
-          icon={<AlertOctagon size={20} />}
-        />
-      </ResponsiveGrid>
-
-      <Card
-        title="Vehicle-Wise Transport Overview"
-        subtitle="Filter by bus number, operational status, or assigned route."
-        action={
-          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-            <Link to="/admin/recovery">
-              <Button variant="primary" size="sm" leftIcon={<Sparkles size={14} />}>
-                Intelligent Recovery
-              </Button>
-            </Link>
-            <Link to="/admin/gps-verification">
-              <Button variant="secondary" size="sm" rightIcon={<ArrowRight size={14} />}>
-                GPS Verification
-              </Button>
-            </Link>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Single-Line Institutional Fleet Ticker */}
+      <section className="tc-ticker-bar" aria-label="Fleet status summary">
+        <div className="tc-ticker-metrics tc-tabular">
+          <div className="tc-ticker-item">
+            <strong>{totalVehicles}</strong> <span>Vehicles</span>
           </div>
-        }
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: 'var(--space-3)',
-            marginBottom: 'var(--space-4)',
-          }}
-        >
-          <Input
-            placeholder="Search bus or route..."
-            value={vehicleSearch}
-            onChange={(e) => setVehicleSearch(e.target.value)}
-            leftIcon={<Search size={15} />}
-          />
-          <Select
-            aria-label="Filter by vehicle status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            options={[
-              { value: 'all', label: 'All Statuses' },
-              { value: 'active', label: 'Active' },
-              { value: 'available', label: 'Available (Standby)' },
-              { value: 'maintenance', label: 'Maintenance' },
-            ]}
-          />
-          <Select
-            aria-label="Filter by route"
-            value={routeFilter}
-            onChange={(e) => setRouteFilter(e.target.value)}
-            options={[
-              { value: 'all', label: 'All Routes' },
-              ...DEMO_ROUTES.map((r) => ({ value: r.id, label: `${r.code} — ${r.name}` })),
-            ]}
-          />
+          <div className="tc-ticker-item">
+            <strong>{activeVehicles}</strong> <span>Active</span>
+          </div>
+          <div className="tc-ticker-item">
+            <strong>{availableVehicles}</strong> <span>Standby</span>
+          </div>
+          <div className="tc-ticker-item">
+            <strong>{maintenanceVehicles}</strong> <span>Maintenance</span>
+          </div>
+          <div className="tc-ticker-item">
+            <strong>
+              {totalOccupiedSeats}/{totalFleetSeats}
+            </strong>{' '}
+            <span>Seated</span>
+          </div>
+          <div className="tc-ticker-item">
+            <strong style={{ color: unresolvedIncidents.length > 0 ? 'var(--color-status-danger)' : undefined }}>
+              {unresolvedIncidents.length}
+            </strong>{' '}
+            <span>Open Incidents</span>
+          </div>
+          <div className="tc-ticker-item">
+            <strong style={{ color: gpsAnomalies > 0 ? 'var(--color-status-warning-text)' : undefined }}>
+              {gpsAnomalies}
+            </strong>{' '}
+            <span>GPS Discrepancies</span>
+          </div>
         </div>
+        <span className="tc-supporting-text">Shared Demonstration Dataset</span>
+      </section>
 
-        <DataTable<DemoVehicle>
-          data={filteredVehicles}
-          rowKey={(v) => v.id}
-          columns={[
-            {
-              key: 'bus',
-              header: 'Vehicle',
-              render: (v) => (
-                <div>
-                  <div style={{ fontWeight: 600 }}>{v.busNumber}</div>
-                  <div className="tc-supporting-text">{v.registrationNumber}</div>
-                </div>
-              ),
-            },
-            {
-              key: 'route',
-              header: 'Route',
-              render: (v) => {
-                const r = DEMO_ROUTES.find((item) => item.id === v.routeId);
-                return r ? `${r.code} • ${r.name}` : 'Unassigned';
-              },
-            },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (v) => (
-                <StatusBadge
-                  label={v.status}
-                  tone={
-                    v.status === 'active'
-                      ? 'success'
-                      : v.status === 'available'
-                        ? 'info'
-                        : 'warning'
-                  }
-                />
-              ),
-            },
-            {
-              key: 'occupancy',
-              header: 'Occupancy',
-              render: (v) => {
-                const trip = activeTrips.find((t) => t.vehicleId === v.id);
-                const occ = trip ? trip.occupiedStudentSeats + trip.occupiedFacultySeats : 0;
-                return (
-                  <div style={{ minWidth: '140px' }}>
-                    <ProgressBar value={occ} max={v.totalSeats} showValue />
-                  </div>
-                );
-              },
-            },
-            {
-              key: 'gps',
-              header: 'Dual GPS State',
-              render: (v) => {
-                const g = gpsRecords.find((item) => item.vehicleId === v.id);
-                return g ? <DualGPSBadge state={g.state} /> : <Badge>No Stream</Badge>;
-              },
-            },
-            {
-              key: 'action',
-              header: 'Details',
-              render: (v) => (
-                <Button size="sm" variant="secondary" onClick={() => setSelectedVehicle(v)}>
-                  Inspect
-                </Button>
-              ),
-            },
-          ]}
-        />
-      </Card>
+      {/* 65 / 35 Command Center Split */}
+      <div className="tc-layout-admin">
+        {/* Left: Fleet & Route Monitoring Table */}
+        <section className="tc-ops-surface">
+          <div className="tc-ops-surface__head">
+            <h2 className="tc-ops-surface__title">Active Fleet &amp; Dual GPS Monitoring</h2>
+            <span className="tc-supporting-text tc-tabular">{filteredVehicles.length} vehicles</span>
+          </div>
 
-      <ResponsiveGrid columns={2}>
-        <Card
-          title="Incidents & Route Disruptions"
-          subtitle="Review active delays, traffic disruptions, and breakdowns."
-          action={
+          <div
+            style={{
+              padding: '12px 20px',
+              borderBottom: '1px solid var(--color-border-subtle)',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '10px',
+            }}
+          >
+            <Input
+              placeholder="Search bus, reg, or route..."
+              value={vehicleSearch}
+              onChange={(e) => setVehicleSearch(e.target.value)}
+            />
             <Select
-              aria-label="Filter incidents by severity"
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
+              aria-label="Filter by vehicle status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
               options={[
-                { value: 'all', label: 'All Severities' },
-                { value: 'low', label: 'Low' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'high', label: 'High' },
-                { value: 'critical', label: 'Critical' },
+                { value: 'all', label: 'All Statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'available', label: 'Standby' },
+                { value: 'maintenance', label: 'Maintenance' },
               ]}
             />
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {filteredIncidents.map((inc) => (
-              <div
-                key={inc.id}
-                style={{
-                  padding: '12px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--color-border-default)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 'var(--space-3)',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{inc.title}</div>
-                  <div className="tc-supporting-text">
-                    {inc.reportedBy} • {inc.reportedAt} • {inc.severity.toUpperCase()}
+            <Select
+              aria-label="Filter by route"
+              value={routeFilter}
+              onChange={(e) => setRouteFilter(e.target.value)}
+              options={[
+                { value: 'all', label: 'All Routes' },
+                ...DEMO_ROUTES.map((r) => ({ value: r.id, label: `${r.code} — ${r.name}` })),
+              ]}
+            />
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tc-table">
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Route</th>
+                  <th>Status</th>
+                  <th>Occupancy</th>
+                  <th>Dual GPS</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredVehicles.map((v) => {
+                  const route = DEMO_ROUTES.find((r) => r.id === v.routeId);
+                  const trip = activeTrips.find((t) => t.vehicleId === v.id);
+                  const occ = trip ? trip.occupiedStudentSeats + trip.occupiedFacultySeats : 0;
+                  const gps = gpsRecords.find((g) => g.vehicleId === v.id);
+
+                  return (
+                    <tr key={v.id}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{v.busNumber}</div>
+                        <div className="tc-supporting-text">{v.registrationNumber}</div>
+                      </td>
+                      <td>{route ? `${route.code} • ${route.name}` : 'Unassigned'}</td>
+                      <td style={{ textTransform: 'capitalize', fontWeight: 500 }}>
+                        {v.status === 'maintenance' ? (
+                          <span style={{ color: 'var(--color-status-danger)' }}>Maintenance</span>
+                        ) : v.status === 'active' ? (
+                          <span style={{ color: 'var(--color-status-success)' }}>Active</span>
+                        ) : (
+                          'Standby'
+                        )}
+                      </td>
+                      <td className="tc-tabular">
+                        {occ} / {v.totalSeats}
+                      </td>
+                      <td>{gps ? <DualGPSBadge state={gps.state} /> : '—'}</td>
+                      <td>
+                        <Button size="sm" variant="secondary" onClick={() => setSelectedVehicle(v)}>
+                          Inspect
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Right: Prioritized Operational Queue */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Prioritized Incidents</h2>
+              <Select
+                aria-label="Filter incidents by severity"
+                value={severityFilter}
+                onChange={(e) => setSeverityFilter(e.target.value)}
+                style={{ width: '130px', height: '34px' }}
+                options={[
+                  { value: 'all', label: 'All Severities' },
+                  { value: 'low', label: 'Low' },
+                  { value: 'medium', label: 'Medium' },
+                  { value: 'high', label: 'High' },
+                  { value: 'critical', label: 'Critical' },
+                ]}
+              />
+            </div>
+            <div className="tc-ops-surface__body">
+              {filteredIncidents.map((inc) => (
+                <div key={inc.id} className="tc-ops-row">
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{inc.title}</div>
+                    <div className="tc-supporting-text">
+                      {inc.severity.toUpperCase()} • {inc.status.toUpperCase()} • {inc.reportedAt}
+                    </div>
                   </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <StatusBadge
-                    label={inc.status}
-                    tone={
-                      inc.status === 'resolved'
-                        ? 'success'
-                        : inc.status === 'reviewing'
-                          ? 'warning'
-                          : 'danger'
-                    }
-                  />
                   <Button size="sm" variant="secondary" onClick={() => setSelectedIncident(inc)}>
                     Review
                   </Button>
                 </div>
-              </div>
-            ))}
-          </div>
-        </Card>
+              ))}
+            </div>
+          </section>
 
-        <Card
-          title="Maintenance Requests & Recent Activity"
-          action={
-            <Link to="/admin/maintenance">
-              <Button size="sm" variant="ghost" leftIcon={<Wrench size={14} />}>
-                Maintenance
-              </Button>
-            </Link>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {maintenanceRecords.map((m) => {
-              const v = DEMO_VEHICLES.find((item) => item.id === m.vehicleId);
-              return (
-                <div
-                  key={m.id}
-                  style={{
-                    padding: '12px',
-                    borderRadius: 'var(--radius-control)',
-                    border: '1px solid var(--color-border-default)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>
-                      {v?.busNumber ?? m.vehicleId}: {m.title}
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Maintenance &amp; Safety Blocks</h2>
+            </div>
+            <div className="tc-ops-surface__body">
+              {maintenanceRecords.map((m) => {
+                const v = DEMO_VEHICLES.find((item) => item.id === m.vehicleId);
+                return (
+                  <div key={m.id} className="tc-ops-row">
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '13.5px' }}>
+                        {v?.busNumber ?? m.vehicleId}: {m.title}
+                      </div>
+                      <div className="tc-supporting-text">
+                        {m.reportedBy} • {m.status}
+                      </div>
                     </div>
-                    <div className="tc-supporting-text">
-                      {m.reportedBy} • {m.reportedAt}
-                    </div>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: m.severity === 'critical' ? 'var(--color-status-danger)' : 'var(--color-status-warning-text)',
+                      }}
+                    >
+                      {m.severity.toUpperCase()}
+                    </span>
                   </div>
-                  <StatusBadge
-                    label={m.severity}
-                    tone={m.severity === 'critical' ? 'danger' : 'warning'}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </ResponsiveGrid>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Recovery Readiness</h2>
+            </div>
+            <div className="tc-ops-surface__body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="tc-supporting-text">
+                Standby eligible vehicles:{' '}
+                <strong style={{ color: 'var(--color-text-primary)' }}>
+                  {standbyEligible.map((v) => `${v.busNumber} (${v.totalSeats} seats)`).join(', ') || 'None'}
+                </strong>
+              </div>
+              <div>
+                <Link to="/admin/recovery">
+                  <Button size="sm" variant="primary">
+                    Open Recovery Screening
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
 
       <Modal
         isOpen={Boolean(selectedVehicle)}
         onClose={() => setSelectedVehicle(null)}
-        title={selectedVehicle ? `${selectedVehicle.busNumber} — Vehicle Details` : 'Vehicle Details'}
+        title={selectedVehicle ? `${selectedVehicle.busNumber} — Operational Inspection` : 'Vehicle'}
         footer={
           <Button variant="secondary" onClick={() => setSelectedVehicle(null)}>
             Close
@@ -349,20 +294,20 @@ export const AdminDashboard: React.FC = () => {
         }
       >
         {selectedVehicle && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
             <div>
               <strong>Registration:</strong> {selectedVehicle.registrationNumber}
             </div>
             <div>
               <strong>Configured Capacity:</strong> {selectedVehicle.totalSeats} total (
-              {selectedVehicle.studentSeats} student + {selectedVehicle.facultySeats} faculty)
+              {selectedVehicle.studentSeats} Student / {selectedVehicle.facultySeats} Faculty)
             </div>
             <div>
-              <strong>Readiness Confirmed:</strong>{' '}
-              {selectedVehicle.readinessConfirmed ? 'Yes' : 'No (Blocked for Dispatch)'}
+              <strong>Dispatch Readiness:</strong>{' '}
+              {selectedVehicle.readinessConfirmed ? 'Confirmed' : 'Blocked'}
             </div>
             <div>
-              <strong>Last Service:</strong> {selectedVehicle.lastServiceDate}
+              <strong>Last Preventive Service:</strong> {selectedVehicle.lastServiceDate}
             </div>
           </div>
         )}
@@ -398,7 +343,7 @@ export const AdminDashboard: React.FC = () => {
         }
       >
         {selectedIncident && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <p className="tc-body-text">{selectedIncident.description}</p>
             <div className="tc-supporting-text">
               Reported by {selectedIncident.reportedBy} at {selectedIncident.reportedAt}

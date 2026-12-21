@@ -1,26 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Armchair,
-  Bus,
-  MapPin,
-  QrCode,
-  RefreshCw,
-  Search,
-  UserCheck,
-  WifiOff,
-} from 'lucide-react';
-import { ResponsiveGrid } from '../../components/common';
-import {
-  Card,
-  DataTable,
-  DualGPSBadge,
-  ProgressBar,
-  StatCard,
-  StatusBadge,
-} from '../../components/data-display';
+import { Search } from 'lucide-react';
+import { DualGPSBadge, ProgressBar } from '../../components/data-display';
 import { Alert, OfflineIndicator } from '../../components/feedback';
-import { Badge, Button, Checkbox, Input, Select } from '../../components/ui';
+import { Button, Checkbox, Input, Select } from '../../components/ui';
 import { useDemoState } from '../../context/DemoStateContext';
 import {
   DEMO_PASSENGERS_BUS_07,
@@ -28,7 +10,7 @@ import {
   DEMO_USERS,
   DEMO_VEHICLES,
 } from '../../data/demoData';
-import type { DemoAttendanceRecord, DemoPassenger } from '../../types/domain';
+import type { DemoPassenger } from '../../types/domain';
 
 export const InchargeDashboard: React.FC = () => {
   const {
@@ -43,16 +25,17 @@ export const InchargeDashboard: React.FC = () => {
   } = useDemoState();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [selectedPassengerId, setSelectedPassengerId] = useState(DEMO_PASSENGERS_BUS_07[0].id);
   const [manualReason, setManualReason] = useState('ID card barcode faded');
-  const [boardingAlert, setBoardingAlert] = useState<{
-    tone: 'success' | 'warning' | 'danger';
+  const [boardingFeedback, setBoardingFeedback] = useState<{
+    tone: 'success' | 'danger';
     text: string;
   } | null>(null);
 
   const [incidentType, setIncidentType] = useState<'delay' | 'traffic' | 'breakdown'>('delay');
   const [incidentTitle, setIncidentTitle] = useState('');
-  const [incidentSent, setIncidentSent] = useState(false);
+  const [incidentSaved, setIncidentSaved] = useState(false);
 
   const vehicle = DEMO_VEHICLES.find((v) => v.id === 'veh-07')!;
   const route = DEMO_ROUTES.find((r) => r.id === vehicle.routeId)!;
@@ -73,37 +56,42 @@ export const InchargeDashboard: React.FC = () => {
 
   const filteredPassengers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return DEMO_PASSENGERS_BUS_07;
-    return DEMO_PASSENGERS_BUS_07.filter(
-      (p) =>
+    return DEMO_PASSENGERS_BUS_07.filter((p) => {
+      const matchesText =
+        !q ||
         p.name.toLowerCase().includes(q) ||
         p.institutionalId.toLowerCase().includes(q) ||
-        p.stopName.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+        p.stopName.toLowerCase().includes(q);
+      const matchesRole = roleFilter === 'all' || p.passengerType === roleFilter;
+      return matchesText && matchesRole;
+    });
+  }, [searchQuery, roleFilter]);
 
-  const handleSimulateBoarding = (passenger: DemoPassenger, method: 'qr_preview' | 'manual') => {
-    const result = recordDemoBoarding(
+  const selectedPassenger =
+    DEMO_PASSENGERS_BUS_07.find((p) => p.id === selectedPassengerId) ?? DEMO_PASSENGERS_BUS_07[0];
+
+  const handleBoard = (passenger: DemoPassenger, method: 'qr_preview' | 'manual') => {
+    const res = recordDemoBoarding(
       passenger.id,
       passenger.name,
       passenger.passengerType,
       method,
       method === 'manual' ? manualReason : undefined
     );
-    setBoardingAlert({
-      tone: result.ok ? 'success' : 'danger',
-      text: result.message,
+    setBoardingFeedback({
+      tone: res.ok ? 'success' : 'danger',
+      text: res.message,
     });
   };
 
   const handleSync = () => {
     const synced = syncPendingOfflineRecords();
-    setBoardingAlert({
+    setBoardingFeedback({
       tone: 'success',
       text:
         synced > 0
           ? `Simulated sync completed for ${synced} queued record(s).`
-          : 'No pending offline records to synchronize.',
+          : 'Offline queue is already empty.',
     });
   };
 
@@ -117,293 +105,267 @@ export const InchargeDashboard: React.FC = () => {
       type: incidentType,
       severity: incidentType === 'breakdown' ? 'high' : 'medium',
       title: incidentTitle.trim(),
-      description: 'Reported via Bus Incharge Dashboard (Demo).',
+      description: 'Submitted from Bus Incharge Boarding Workstation (Demo).',
       reportedBy: 'Incharge (EMP-207)',
     });
     setIncidentTitle('');
-    setIncidentSent(true);
+    setIncidentSaved(true);
   };
 
-  const selectedPassenger =
-    DEMO_PASSENGERS_BUS_07.find((p) => p.id === selectedPassengerId) ?? DEMO_PASSENGERS_BUS_07[0];
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <Alert variant="info" title="Bus Incharge Workspace (Demo)">
-          Managing {vehicle.busNumber} ({route.code} — {route.name}) • Driver: {driver.displayName}.
-          QR scanning and offline sync below are local UI demonstrations, not camera or IndexedDB server sync.
-        </Alert>
-        <OfflineIndicator isOffline={offlineQueueMode} pendingCount={pendingOfflineCount} />
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Slim Capacity & Connectivity Workstation Header */}
+      <section className="tc-ops-surface" aria-label="Bus 07 capacity and sync status">
+        <div
+          style={{
+            padding: '14px 20px',
+            borderBottom: '1px solid var(--color-border-subtle)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '16px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+              {vehicle.busNumber} • {route.code} {route.name}
+            </span>
+            <span className="tc-supporting-text" style={{ marginLeft: '10px' }}>
+              Driver: {driver.displayName} • {activeTrip.shift} ({activeTrip.scheduledDeparture}) • Demo Data
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <DualGPSBadge state={gps.state} />
+            <OfflineIndicator isOffline={offlineQueueMode} pendingCount={pendingOfflineCount} />
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: '14px 20px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '20px',
+            alignItems: 'center',
+          }}
+        >
+          <ProgressBar
+            label={`Student Seats: ${activeTrip.occupiedStudentSeats} / ${vehicle.studentSeats} (${availableStudentSeats} open)`}
+            value={activeTrip.occupiedStudentSeats}
+            max={vehicle.studentSeats}
+            tone={isStudentFull ? 'danger' : 'info'}
+          />
+          <ProgressBar
+            label={`Faculty Seats incl. Incharge: ${activeTrip.occupiedFacultySeats} / ${vehicle.facultySeats} (${availableFacultySeats} open)`}
+            value={activeTrip.occupiedFacultySeats}
+            max={vehicle.facultySeats}
+            tone={isFacultyFull ? 'danger' : 'success'}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <Checkbox
+              label="Offline Queue Mode"
+              checked={offlineQueueMode}
+              onChange={(e) => setOfflineQueueMode(e.target.checked)}
+            />
+            <Button size="sm" variant="secondary" onClick={handleSync}>
+              Sync ({pendingOfflineCount})
+            </Button>
+          </div>
+        </div>
+      </section>
 
       {(isStudentFull || isFacultyFull) && (
-        <Alert variant="danger" title="Seat Capacity Limit Reached">
-          {isStudentFull && 'Student seat allocation (60/60) is full. '}
-          {isFacultyFull && 'Faculty seat allocation (10/10) is full. '}
+        <Alert variant="danger" title="Seat Capacity Reached">
+          {isStudentFull && 'Student seat pool (60/60) is full. '}
+          {isFacultyFull && 'Faculty seat pool (10/10) is full. '}
           Over-capacity boarding is blocked.
         </Alert>
       )}
 
-      <ResponsiveGrid columns={4}>
-        <StatCard
-          label="Assigned Bus & Trip"
-          value={vehicle.busNumber}
-          meta={`${activeTrip.shift} • ${activeTrip.scheduledDeparture}`}
-          tone="info"
-          icon={<Bus size={20} />}
-        />
-        <StatCard
-          label="Student Seats"
-          value={`${activeTrip.occupiedStudentSeats} / ${vehicle.studentSeats}`}
-          meta={`${availableStudentSeats} available`}
-          tone={isStudentFull ? 'danger' : 'success'}
-          icon={<Armchair size={20} />}
-        />
-        <StatCard
-          label="Faculty Seats (incl. Incharge)"
-          value={`${activeTrip.occupiedFacultySeats} / ${vehicle.facultySeats}`}
-          meta={`${availableFacultySeats} available`}
-          tone={isFacultyFull ? 'danger' : 'info'}
-          icon={<UserCheck size={20} />}
-        />
-        <StatCard
-          label="Pending Offline Records"
-          value={pendingOfflineCount}
-          meta={offlineQueueMode ? 'Offline queue active' : 'Online demo mode'}
-          tone={pendingOfflineCount > 0 ? 'warning' : 'neutral'}
-          icon={<WifiOff size={20} />}
-        />
-      </ResponsiveGrid>
+      {boardingFeedback && <Alert variant={boardingFeedback.tone}>{boardingFeedback.text}</Alert>}
 
-      <ResponsiveGrid columns={2}>
-        <Card
-          title="QR Boarding Preview & Manual Verification"
-          subtitle="Preview only — does not activate device camera."
-          action={<Badge variant="neutral">Simulated QR</Badge>}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <Select
-              label="Select Manifest Passenger"
-              value={selectedPassenger.id}
-              onChange={(e) => setSelectedPassengerId(e.target.value)}
-              options={DEMO_PASSENGERS_BUS_07.map((p) => ({
-                value: p.id,
-                label: `${p.name} (${p.institutionalId} • ${p.passengerType})`,
-              }))}
-            />
-
-            <Input
-              label="Manual Fallback Reason (if not using QR)"
-              value={manualReason}
-              onChange={(e) => setManualReason(e.target.value)}
-              placeholder="e.g. ID card missing"
-            />
-
-            {boardingAlert && (
-              <Alert variant={boardingAlert.tone}>{boardingAlert.text}</Alert>
-            )}
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-              <Button
-                variant="primary"
-                leftIcon={<QrCode size={16} />}
-                onClick={() => handleSimulateBoarding(selectedPassenger, 'qr_preview')}
-              >
-                Simulate QR Scan ({selectedPassenger.qrCodeToken})
-              </Button>
-              <Button
-                variant="secondary"
-                leftIcon={<UserCheck size={16} />}
-                onClick={() => handleSimulateBoarding(selectedPassenger, 'manual')}
-              >
-                Manual Verify
-              </Button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', paddingTop: '8px' }}>
-              <ProgressBar
-                label="Student Capacity (60)"
-                value={activeTrip.occupiedStudentSeats}
-                max={vehicle.studentSeats}
-                tone={isStudentFull ? 'danger' : 'info'}
-              />
-              <ProgressBar
-                label="Faculty Capacity (10)"
-                value={activeTrip.occupiedFacultySeats}
-                max={vehicle.facultySeats}
-                tone={isFacultyFull ? 'danger' : 'success'}
-              />
-            </div>
+      {/* 60 / 40 Boarding Workstation */}
+      <div className="tc-layout-incharge">
+        {/* Left: Searchable Passenger Manifest Table */}
+        <section className="tc-ops-surface">
+          <div className="tc-ops-surface__head">
+            <h2 className="tc-ops-surface__title">Bus 07 Passenger Manifest</h2>
+            <span className="tc-supporting-text">{filteredPassengers.length} passengers</span>
           </div>
-        </Card>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-          <Card
-            title="Dual GPS Verification Status"
-            subtitle={gps.lastKnownLocationLabel}
-            action={<DualGPSBadge state={gps.state} />}
+          <div
+            style={{
+              padding: '12px 20px',
+              borderBottom: '1px solid var(--color-border-subtle)',
+              display: 'grid',
+              gridTemplateColumns: '1fr 160px',
+              gap: '10px',
+            }}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--space-3)' }}>
-              <div style={{ padding: '10px', borderRadius: 'var(--radius-control)', border: '1px solid var(--color-border-default)' }}>
-                <div className="tc-supporting-text">Driver GPS</div>
-                <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                  <MapPin size={14} />
-                  <span>{gps.driverStream.connectivity.toUpperCase()}</span>
-                </div>
-                <div className="tc-supporting-text">
-                  ±{gps.driverStream.accuracyMeters}m • {gps.driverStream.timestamp}
-                </div>
-              </div>
-              <div style={{ padding: '10px', borderRadius: 'var(--radius-control)', border: '1px solid var(--color-border-default)' }}>
-                <div className="tc-supporting-text">Incharge GPS</div>
-                <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
-                  <MapPin size={14} />
-                  <span>{gps.inchargeStream.connectivity.toUpperCase()}</span>
-                </div>
-                <div className="tc-supporting-text">
-                  ±{gps.inchargeStream.accuracyMeters}m • {gps.inchargeStream.timestamp}
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card title="Offline Queue & Sync Simulation">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              <Checkbox
-                label="Simulate Offline Connectivity"
-                description="New boarding records will be marked Pending Offline instead of Synced."
-                checked={offlineQueueMode}
-                onChange={(e) => setOfflineQueueMode(e.target.checked)}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<RefreshCw size={15} />}
-                onClick={handleSync}
-              >
-                Simulate Sync ({pendingOfflineCount} pending)
-              </Button>
-            </div>
-          </Card>
-        </div>
-      </ResponsiveGrid>
-
-      <ResponsiveGrid columns={2}>
-        <Card
-          title="Searchable Passenger Manifest (Bus 07)"
-          subtitle={`${filteredPassengers.length} matching records`}
-        >
-          <div style={{ marginBottom: 'var(--space-3)' }}>
             <Input
-              placeholder="Search by name, ID, or stop..."
+              placeholder="Search name, ID, or stop..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               leftIcon={<Search size={15} />}
             />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            {filteredPassengers.map((p) => {
-              const boarded = busAttendance.some((a) => a.passengerId === p.id);
-              return (
-                <div
-                  key={p.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-control)',
-                    border: '1px solid var(--color-border-subtle)',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{p.name}</div>
-                    <div className="tc-supporting-text">
-                      {p.institutionalId} • {p.passengerType} • {p.stopName}
-                    </div>
-                  </div>
-                  {boarded ? (
-                    <StatusBadge label="Boarded" tone="success" />
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleSimulateBoarding(p, 'qr_preview')}
-                    >
-                      Board
-                    </Button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card title="Report Delay or Incident (Demo)">
-          <form
-            onSubmit={handleIncidentSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
-          >
             <Select
-              label="Incident Type"
-              value={incidentType}
-              onChange={(e) => setIncidentType(e.target.value as 'delay' | 'traffic' | 'breakdown')}
+              aria-label="Filter passenger category"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
               options={[
-                { value: 'delay', label: 'Schedule Delay' },
-                { value: 'traffic', label: 'Traffic Congestion' },
-                { value: 'breakdown', label: 'Vehicle Breakdown' },
+                { value: 'all', label: 'All Roles' },
+                { value: 'student', label: 'Students' },
+                { value: 'faculty', label: 'Faculty' },
               ]}
             />
-            <Input
-              label="Summary"
-              value={incidentTitle}
-              onChange={(e) => setIncidentTitle(e.target.value)}
-              placeholder="e.g. Heavy traffic near Tech Gate"
-              required
-            />
-            {incidentSent && (
-              <Alert variant="success">
-                Demonstration incident added to shared state (visible in Admin Dashboard).
-              </Alert>
-            )}
-            <Button type="submit" variant="warning" leftIcon={<AlertTriangle size={15} />}>
-              Submit Local Incident
-            </Button>
-          </form>
-        </Card>
-      </ResponsiveGrid>
+          </div>
 
-      <Card title="Recent Boarding Records (Bus 07)" flush>
-        <DataTable<DemoAttendanceRecord>
-          data={busAttendance}
-          rowKey={(row) => row.id}
-          columns={[
-            { key: 'name', header: 'Passenger', render: (r) => r.passengerName },
-            {
-              key: 'type',
-              header: 'Role',
-              render: (r) => <Badge variant={r.passengerType === 'faculty' ? 'info' : 'neutral'}>{r.passengerType}</Badge>,
-            },
-            {
-              key: 'method',
-              header: 'Method',
-              render: (r) => (r.method === 'qr_preview' ? 'QR Preview' : `Manual (${r.reason ?? 'Fallback'})`),
-            },
-            { key: 'time', header: 'Boarded At', render: (r) => r.boardedAt },
-            {
-              key: 'sync',
-              header: 'Sync State',
-              render: (r) => (
-                <StatusBadge
-                  label={r.syncStatus === 'synced' ? 'Synced' : 'Pending Offline'}
-                  tone={r.syncStatus === 'synced' ? 'success' : 'warning'}
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tc-table">
+              <thead>
+                <tr>
+                  <th>Passenger</th>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>Stop</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredPassengers.map((p) => {
+                  const boarded = busAttendance.some((a) => a.passengerId === p.id);
+                  return (
+                    <tr key={p.id}>
+                      <td style={{ fontWeight: 500 }}>{p.name}</td>
+                      <td className="tc-tabular">{p.institutionalId}</td>
+                      <td className="tc-supporting-text" style={{ textTransform: 'capitalize' }}>
+                        {p.passengerType}
+                      </td>
+                      <td>{p.stopName}</td>
+                      <td>
+                        {boarded ? (
+                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-status-success)' }}>
+                            Boarded
+                          </span>
+                        ) : (
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <Button size="sm" variant="primary" onClick={() => handleBoard(p, 'qr_preview')}>
+                              QR Board
+                            </Button>
+                            <Button size="sm" variant="secondary" onClick={() => setSelectedPassengerId(p.id)}>
+                              Select
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Right: Verification Desk, Recent Log, Quick Incident */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">QR &amp; Manual Verification Desk (Simulated)</h2>
+            </div>
+            <div className="tc-ops-surface__body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <Select
+                label="Selected Passenger"
+                value={selectedPassenger.id}
+                onChange={(e) => setSelectedPassengerId(e.target.value)}
+                options={DEMO_PASSENGERS_BUS_07.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} (${p.institutionalId} • ${p.passengerType})`,
+                }))}
+              />
+              <Input
+                label="Manual Fallback Reason"
+                value={manualReason}
+                onChange={(e) => setManualReason(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <Button variant="primary" onClick={() => handleBoard(selectedPassenger, 'qr_preview')}>
+                  Simulate QR ({selectedPassenger.qrCodeToken})
+                </Button>
+                <Button variant="secondary" onClick={() => handleBoard(selectedPassenger, 'manual')}>
+                  Manual Verify
+                </Button>
+              </div>
+              <div className="tc-supporting-text" style={{ fontSize: '12px' }}>
+                Simulated preview only — device camera scanning is pending ZXing integration.
+              </div>
+            </div>
+          </section>
+
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Recent Boarding Log</h2>
+              <span className="tc-supporting-text tc-tabular">{busAttendance.length} recorded</span>
+            </div>
+            <div className="tc-ops-surface__body">
+              {busAttendance.slice(0, 5).map((rec) => (
+                <div key={rec.id} className="tc-ops-row">
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{rec.passengerName}</div>
+                    <div className="tc-supporting-text">
+                      {rec.method === 'qr_preview' ? 'QR Preview' : `Manual (${rec.reason ?? 'Fallback'})`} • {rec.boardedAt}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: rec.syncStatus === 'synced' ? 'var(--color-status-success)' : 'var(--color-status-warning-text)',
+                    }}
+                  >
+                    {rec.syncStatus === 'synced' ? 'Synced' : 'Pending'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="tc-ops-surface">
+            <div className="tc-ops-surface__head">
+              <h2 className="tc-ops-surface__title">Quick Delay / Incident Log</h2>
+            </div>
+            <div className="tc-ops-surface__body">
+              <form onSubmit={handleIncidentSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <Select
+                  label="Type"
+                  value={incidentType}
+                  onChange={(e) => setIncidentType(e.target.value as 'delay' | 'traffic' | 'breakdown')}
+                  options={[
+                    { value: 'delay', label: 'Schedule Delay' },
+                    { value: 'traffic', label: 'Traffic Congestion' },
+                    { value: 'breakdown', label: 'Vehicle Breakdown' },
+                  ]}
                 />
-              ),
-            },
-          ]}
-        />
-      </Card>
+                <Input
+                  label="Summary"
+                  value={incidentTitle}
+                  onChange={(e) => {
+                    setIncidentTitle(e.target.value);
+                    setIncidentSaved(false);
+                  }}
+                  placeholder="e.g. Signal delay near Tech Gate"
+                  required
+                />
+                {incidentSaved && <Alert variant="success">Incident added to Admin queue (Demo).</Alert>}
+                <Button type="submit" variant="warning">
+                  Log Incident
+                </Button>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   );
 };

@@ -76,28 +76,42 @@
 }
 
 .tc-nav-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
+  height: var(--public-navbar-height);
+  padding: 0 4px;
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-secondary);
   white-space: nowrap;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+  transition: color var(--transition-fast);
+}
+
+.tc-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--color-primary-navy);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--transition-fast);
 }
 
 .tc-nav-link:hover {
-  background-color: var(--color-border-subtle);
   color: var(--color-primary-navy);
 }
 
 .tc-nav-link--active {
-  background-color: var(--color-soft-blue);
   color: var(--color-primary-navy);
   font-weight: 600;
+}
+
+.tc-nav-link--active::after {
+  transform: scaleX(1);
 }
 
 .tc-navbar-actions {

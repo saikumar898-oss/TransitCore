@@ -1,0 +1,212 @@
+/* ==========================================================================
+   TransitCore Domain-Specific Dashboard Layouts (Flat Hairline Panels)
+   ========================================================================== */
+
+.tc-ops-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+}
+
+.tc-ops-surface {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+}
+
+.tc-ops-surface__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.tc-ops-surface__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.tc-ops-surface__body {
+  padding: 18px 20px;
+}
+
+.tc-ops-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.tc-ops-row:first-child {
+  padding-top: 0;
+}
+
+.tc-ops-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.tc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Role-Specific Grids */
+.tc-layout-student {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tc-layout-driver {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tc-layout-incharge {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.tc-layout-admin {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Student Route Corridor Strip */
+.tc-corridor-strip {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.tc-corridor-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.tc-corridor-node--active {
+  color: var(--color-primary-navy);
+  font-weight: 600;
+}
+
+.tc-corridor-line {
+  width: 28px;
+  height: 1px;
+  background-color: var(--color-border-default);
+  margin: 0 10px;
+  flex-shrink: 0;
+}
+
+/* Connected Vertical Stop Timeline */
+.tc-stop-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.tc-stop-item {
+  display: grid;
+  grid-template-columns: 84px 20px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.tc-stop-item:last-child {
+  border-bottom: 0;
+}
+
+.tc-stop-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border-default);
+  background-color: var(--color-white);
+  margin: 0 auto;
+}
+
+.tc-stop-dot--passed {
+  background-color: var(--color-status-success);
+  border-color: var(--color-status-success);
+}
+
+.tc-stop-dot--next {
+  background-color: var(--color-primary-navy);
+  border-color: var(--color-primary-navy);
+}
+
+/* Admin Ticker */
+.tc-ticker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 20px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  font-size: 13.5px;
+}
+
+.tc-ticker-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.tc-ticker-item strong {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.tc-ticker-item span {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 1100px) {
+  .tc-layout-student,
+  .tc-layout-driver,
+  .tc-layout-incharge,
+  .tc-layout-admin {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .tc-stop-item {
+    grid-template-columns: 72px 16px 1fr;
+  }
+
+  .tc-stop-item > :last-child {
+    grid-column: 3;
+    justify-self: start;
+  }
+}
