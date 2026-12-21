@@ -1,17 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BusFront, Eye, EyeOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, BusFront, Eye, EyeOff } from 'lucide-react';
 import { Alert } from '../../components/feedback';
 import { Button, IconButton, Input } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
-import type { UserRole } from '../../types/auth';
-
-const ROLE_DASHBOARDS: Record<UserRole, string> = {
-  student: '/student/dashboard',
-  driver: '/driver/dashboard',
-  incharge: '/incharge/dashboard',
-  admin: '/admin/dashboard',
-};
 
 export const Login: React.FC = () => {
   const [institutionalId, setInstitutionalId] = useState('');
@@ -19,10 +10,6 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ institutionalId?: string; password?: string }>({});
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [devRole, setDevRole] = useState<UserRole>('student');
-
-  const navigate = useNavigate();
-  const { setDevPreviewRole } = useAuth();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -46,17 +33,11 @@ export const Login: React.FC = () => {
     setAuthNotice('Firebase Authentication is not connected yet.');
   };
 
-  const handleDevAccess = () => {
-    if (!import.meta.env.DEV) return;
-    setDevPreviewRole(devRole);
-    navigate(ROLE_DASHBOARDS[devRole]);
-  };
-
   return (
     <main
       style={{
         minHeight: '100vh',
-        backgroundColor: 'var(--color-white)',
+        backgroundColor: 'var(--color-dashboard-bg)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -64,13 +45,21 @@ export const Login: React.FC = () => {
         padding: '24px',
       }}
     >
-      <div style={{ width: '100%', maxWidth: '390px' }}>
-        {/* TransitCore Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '28px' }}>
+      <div style={{ width: '100%', maxWidth: '400px' }}>
+        {/* Centered TransitCore Branding */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            marginBottom: '24px',
+          }}
+        >
           <span
             style={{
-              width: '34px',
-              height: '34px',
+              width: '36px',
+              height: '36px',
               borderRadius: '8px',
               backgroundColor: 'var(--color-primary-navy)',
               color: 'var(--color-white)',
@@ -81,13 +70,13 @@ export const Login: React.FC = () => {
             }}
             aria-hidden="true"
           >
-            <BusFront size={18} />
+            <BusFront size={20} />
           </span>
           <span
             style={{
-              fontSize: '18px',
+              fontSize: '20px',
               fontWeight: 700,
-              letterSpacing: '-0.015em',
+              letterSpacing: '-0.02em',
               color: 'var(--color-primary-navy)',
             }}
           >
@@ -95,12 +84,13 @@ export const Login: React.FC = () => {
           </span>
         </div>
 
-        {/* Minimal Sign-In Card */}
+        {/* White Login Panel (16px radius, subtle border & shadow) */}
         <div
           style={{
             backgroundColor: 'var(--color-white)',
             border: '1px solid var(--color-border-default)',
-            borderRadius: '10px',
+            borderRadius: '16px',
+            boxShadow: 'var(--shadow-sm)',
             padding: '28px',
           }}
         >
@@ -110,9 +100,10 @@ export const Login: React.FC = () => {
               fontWeight: 600,
               color: 'var(--color-text-primary)',
               marginBottom: '20px',
+              textAlign: 'center',
             }}
           >
-            Sign in
+            Welcome back
           </h1>
 
           <form
@@ -159,7 +150,7 @@ export const Login: React.FC = () => {
                   />
                 </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
                 <Link
                   to="/forgot-password"
                   style={{ fontSize: '13px', fontWeight: 500, color: 'var(--color-primary-navy)' }}
@@ -171,14 +162,20 @@ export const Login: React.FC = () => {
 
             {authNotice && <Alert variant="info">{authNotice}</Alert>}
 
-            <Button type="submit" variant="primary" size="lg" fullWidth>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              rightIcon={<ArrowRight size={16} />}
+            >
               Sign in
             </Button>
           </form>
         </div>
 
         {/* Back to Home Link */}
-        <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+        <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'center' }}>
           <Link
             to="/"
             style={{
@@ -193,26 +190,6 @@ export const Login: React.FC = () => {
             <ArrowLeft size={14} />
             <span>Back to home</span>
           </Link>
-
-          {import.meta.env.DEV && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <select
-                aria-label="Development role preview"
-                className="tc-select"
-                style={{ height: '30px', fontSize: '12px', padding: '0 8px', width: '100px' }}
-                value={devRole}
-                onChange={(e) => setDevRole(e.target.value as UserRole)}
-              >
-                <option value="student">student</option>
-                <option value="driver">driver</option>
-                <option value="incharge">incharge</option>
-                <option value="admin">admin</option>
-              </select>
-              <Button size="sm" variant="secondary" style={{ height: '30px', fontSize: '12px' }} onClick={handleDevAccess}>
-                Dev Open
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </main>

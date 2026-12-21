@@ -2,6 +2,7 @@ import { Navigate, Route } from 'react-router-dom';
 import { PublicLayout } from '../layouts/PublicLayout';
 import Home from '../pages/public/Home';
 import Login from '../pages/public/Login';
+import DevAccess from '../pages/shared/DevAccess';
 
 export const PublicRoutes = (
   <>
@@ -13,5 +14,6 @@ export const PublicRoutes = (
       <Route path="/contact" element={<Navigate to="/#contact" replace />} />
     </Route>
     <Route path="/login" element={<Login />} />
+    {import.meta.env.DEV && <Route path="/dev-access" element={<DevAccess />} />}
   </>
 );

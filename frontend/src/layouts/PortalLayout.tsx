@@ -4,10 +4,10 @@ import {
   Bell,
   BusFront,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   User,
   X,
@@ -149,21 +149,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
             {!collapsed && <span className="tc-sidebar__brand-name">TransitCore</span>}
           </div>
 
-          <IconButton
-            className="tc-sidebar__collapse-btn"
-            label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            size="sm"
-            variant="ghost"
-            icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            onClick={() =>
-              setCollapsed((prev) => {
-                const next = !prev;
-                window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-                return next;
-              })
-            }
-          />
-
           {mobileOpen && (
             <IconButton
               className="tc-topbar__mobile-btn"
@@ -175,6 +160,22 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
             />
           )}
         </div>
+
+        <button
+          type="button"
+          className="tc-sidebar__boundary-toggle"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() =>
+            setCollapsed((prev) => {
+              const next = !prev;
+              window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+              return next;
+            })
+          }
+        >
+          {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+        </button>
 
         <nav className="tc-sidebar__scroll" aria-label="Portal pages">
           {navigation.sections.map((section, sectionIdx) => (
