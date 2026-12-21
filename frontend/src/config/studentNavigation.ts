@@ -7,8 +7,6 @@ import {
   MapPin,
   MessageSquareWarning,
   QrCode,
-  Settings,
-  User,
 } from 'lucide-react';
 import type { PortalNavigationConfig } from '../types/navigation';
 
@@ -42,13 +40,6 @@ export const studentNavigation: PortalNavigationConfig = {
       items: [
         { label: 'Notifications', to: '/student/notifications', icon: Bell },
         { label: 'Feedback & Complaints', to: '/student/feedback', icon: MessageSquareWarning },
-      ],
-    },
-    {
-      category: 'Account',
-      items: [
-        { label: 'My Profile', to: '/student/profile', icon: User },
-        { label: 'Settings', to: '/student/settings', icon: Settings },
       ],
     },
   ],

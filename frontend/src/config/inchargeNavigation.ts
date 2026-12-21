@@ -9,7 +9,6 @@ import {
   QrCode,
   RefreshCw,
   Route,
-  UserCog,
   Users,
 } from 'lucide-react';
 import type { PortalNavigationConfig } from '../types/navigation';
@@ -46,13 +45,7 @@ export const inchargeNavigation: PortalNavigationConfig = {
       items: [
         { label: 'Incident & Delay Reporting', to: '/incharge/incidents', icon: AlertTriangle },
         { label: 'Offline Sync', to: '/incharge/offline-sync', icon: RefreshCw },
-      ],
-    },
-    {
-      category: 'Account',
-      items: [
         { label: 'Notifications', to: '/incharge/notifications', icon: Bell },
-        { label: 'My Profile & Settings', to: '/incharge/profile-settings', icon: UserCog },
       ],
     },
   ],

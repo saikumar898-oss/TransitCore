@@ -43,4 +43,8 @@
 
 ### Shared Authenticated Layout Redesign
 - Updated `tokens.css` and `portal.css` to `232px` expanded / `68px` collapsed sidebar widths, `42px` navigation rows, and `64px` topbar height.
-- Redesigned `PortalLayout.tsx` across all four portals: removed uppercase category headings and redundant breadcrumbs, positioned the collapse toggle cleanly in the sidebar header, added a compact bottom account menu with direct profile route access and logout, and streamlined the topbar to display only the current page title, notification control, profile menu, and `DEV`-only preview indicator.
+- Redesigned `PortalLayout.tsx` across all four portals: removed uppercase category headings and redundant breadcrumbs, positioned the collapse toggle cleanly in the sidebar header, and streamlined the topbar to display only the current page title, notification control, profile menu, and `DEV`-only preview indicator.
+
+### Shared Layout Finishing & Visual Consistency
+- Updated `tokens.css`, `portal.css`, and `dashboards.css` with a subtly floating `16px`-radius sidebar (`12px` outer margin, `232px` expanded / `68px` collapsed, `8px` nav items), standardized `10px` card radius with `20px–24px` padding, and `8px` button/input radii.
+- Consolidated profile & logout into a single top-right header account dropdown (`displayName`, `institutionalId`, `My Profile`, `Settings`, `Logout`) using realistic demo user names (`Aarav Sharma`, `Rajesh Kumar`, `Meenakshi Sundaram`, `Dr. Kavitha Nair`) and removed duplicate sidebar profile/account sections while preserving all 61 routes.

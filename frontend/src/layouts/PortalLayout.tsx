@@ -4,11 +4,11 @@ import {
   Bell,
   BusFront,
   ChevronDown,
-  ChevronUp,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   User,
   X,
 } from 'lucide-react';
@@ -23,19 +23,26 @@ export interface PortalLayoutProps {
   navigation: PortalNavigationConfig;
 }
 
-const PROFILE_ROUTE_BY_ROLE: Record<UserRole, { label: string; to: string }> = {
-  student: { label: 'My Profile', to: '/student/profile' },
-  driver: { label: 'My Profile', to: '/driver/profile' },
-  incharge: { label: 'My Profile & Settings', to: '/incharge/profile-settings' },
-  admin: { label: 'System Settings', to: '/admin/settings' },
+const ACCOUNT_ROUTES_BY_ROLE: Record<UserRole, { profileTo: string; settingsTo: string }> = {
+  student: { profileTo: '/student/profile', settingsTo: '/student/settings' },
+  driver: { profileTo: '/driver/profile', settingsTo: '/driver/settings' },
+  incharge: { profileTo: '/incharge/profile-settings', settingsTo: '/incharge/profile-settings' },
+  admin: { profileTo: '/admin/settings', settingsTo: '/admin/settings' },
+};
+
+const EXTRA_PAGE_TITLES: Record<string, string> = {
+  '/student/profile': 'My Profile',
+  '/student/settings': 'Settings',
+  '/driver/profile': 'My Profile',
+  '/driver/settings': 'Settings',
+  '/incharge/profile-settings': 'My Profile & Settings',
 };
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [topbarProfileOpen, setTopbarProfileOpen] = useState(false);
-  const [sidebarAccountOpen, setSidebarAccountOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,7 +50,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
   const { notifications, markNotificationRead } = useDemoState();
 
   const topbarDropdownRef = useRef<HTMLDivElement>(null);
-  const sidebarAccountRef = useRef<HTMLDivElement>(null);
 
   const roleNotifications = useMemo(
     () => notifications.filter((n) => n.targetRoles.includes(navigation.role)),
@@ -52,6 +58,9 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
   const unreadCount = roleNotifications.filter((n) => !n.read).length;
 
   const activeTitle = useMemo(() => {
+    if (EXTRA_PAGE_TITLES[location.pathname]) {
+      return EXTRA_PAGE_TITLES[location.pathname];
+    }
     for (const section of navigation.sections) {
       const match = section.items.find((item) =>
         item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
@@ -61,32 +70,30 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
     return navigation.portalTitle;
   }, [navigation, location.pathname]);
 
-  const profileTarget = PROFILE_ROUTE_BY_ROLE[navigation.role];
+  const accountRoutes = ACCOUNT_ROUTES_BY_ROLE[navigation.role];
   const displayName = user?.displayName ?? navigation.portalTitle;
+  const institutionalId = user?.institutionalId ?? '';
 
   useEffect(() => {
     setMobileOpen(false);
     setNotifOpen(false);
-    setTopbarProfileOpen(false);
-    setSidebarAccountOpen(false);
+    setProfileOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (topbarDropdownRef.current && !topbarDropdownRef.current.contains(target)) {
+      if (
+        topbarDropdownRef.current &&
+        !topbarDropdownRef.current.contains(event.target as Node)
+      ) {
         setNotifOpen(false);
-        setTopbarProfileOpen(false);
-      }
-      if (sidebarAccountRef.current && !sidebarAccountRef.current.contains(target)) {
-        setSidebarAccountOpen(false);
+        setProfileOpen(false);
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setNotifOpen(false);
-        setTopbarProfileOpen(false);
-        setSidebarAccountOpen(false);
+        setProfileOpen(false);
         setMobileOpen(false);
       }
     };
@@ -103,10 +110,9 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
     navigate('/login');
   };
 
-  const handleProfileNavigate = () => {
-    setSidebarAccountOpen(false);
-    setTopbarProfileOpen(false);
-    navigate(profileTarget.to);
+  const handleAccountNavigate = (to: string) => {
+    setProfileOpen(false);
+    navigate(to);
   };
 
   return (
@@ -119,6 +125,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
         />
       )}
 
+      {/* Floating Sidebar */}
       <aside
         aria-label={`${navigation.portalTitle} navigation`}
         className={cn(
@@ -127,7 +134,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
           mobileOpen && 'tc-sidebar--mobile-open'
         )}
       >
-        {/* Sidebar Header & Collapse Toggle */}
         <div className="tc-sidebar__brand">
           {!collapsed && (
             <div className="tc-sidebar__logo-group">
@@ -159,7 +165,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
           )}
         </div>
 
-        {/* Direct Flat Navigation List (No Category Headings) */}
         <nav className="tc-sidebar__scroll" aria-label="Portal pages">
           {navigation.sections.map((section, sectionIdx) => (
             <React.Fragment key={section.category}>
@@ -187,75 +192,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
             </React.Fragment>
           ))}
         </nav>
-
-        {/* Compact Bottom Account Menu */}
-        <div className="tc-sidebar__footer" ref={sidebarAccountRef}>
-          {sidebarAccountOpen && (
-            <div className="tc-sidebar__account-popover" role="menu" aria-label="Account menu">
-              <button
-                type="button"
-                role="menuitem"
-                className="tc-account-menu-item"
-                onClick={handleProfileNavigate}
-              >
-                <User size={15} aria-hidden="true" />
-                <span>{profileTarget.label}</span>
-              </button>
-              {import.meta.env.DEV && isDevPreview && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="tc-account-menu-item"
-                  onClick={handleLogout}
-                >
-                  <span>Switch Role (Login)</span>
-                </button>
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                className="tc-account-menu-item tc-account-menu-item--danger"
-                onClick={handleLogout}
-              >
-                <LogOut size={15} aria-hidden="true" />
-                <span>Logout</span>
-              </button>
-            </div>
-          )}
-
-          <button
-            type="button"
-            aria-expanded={sidebarAccountOpen}
-            aria-label="Account menu"
-            title={collapsed ? displayName : undefined}
-            className="tc-sidebar__account-btn"
-            onClick={() => setSidebarAccountOpen((prev) => !prev)}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-              <Avatar name={displayName} size="sm" />
-              {!collapsed && (
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '13.5px',
-                      fontWeight: 600,
-                      color: 'var(--color-text-primary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {displayName}
-                  </div>
-                  <div style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)' }}>
-                    {navigation.portalTitle}
-                  </div>
-                </div>
-              )}
-            </div>
-            {!collapsed && <ChevronUp size={15} color="var(--color-text-secondary)" aria-hidden="true" />}
-          </button>
-        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -287,7 +223,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
                 icon={<Bell size={18} />}
                 onClick={() => {
                   setNotifOpen((prev) => !prev);
-                  setTopbarProfileOpen(false);
+                  setProfileOpen(false);
                 }}
               />
               {unreadCount > 0 && (
@@ -351,19 +287,20 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
               )}
             </div>
 
+            {/* Single Top-Right Account Dropdown */}
             <button
               type="button"
-              aria-expanded={topbarProfileOpen}
-              aria-label="Profile menu"
+              aria-expanded={profileOpen}
+              aria-label="Account menu"
               onClick={() => {
-                setTopbarProfileOpen((prev) => !prev);
+                setProfileOpen((prev) => !prev);
                 setNotifOpen(false);
               }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '3px 6px',
+                gap: '8px',
+                padding: '4px 10px 4px 4px',
                 borderRadius: 'var(--radius-control)',
                 border: '1px solid var(--color-border-default)',
                 backgroundColor: 'var(--color-white)',
@@ -371,27 +308,62 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
               }}
             >
               <Avatar name={displayName} size="sm" />
+              <span
+                style={{
+                  fontSize: '13.5px',
+                  fontWeight: 500,
+                  color: 'var(--color-text-primary)',
+                  maxWidth: '140px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {displayName}
+              </span>
               <ChevronDown size={14} color="var(--color-text-secondary)" aria-hidden="true" />
             </button>
 
-            {topbarProfileOpen && (
-              <div className="tc-dropdown-panel" style={{ width: '220px', padding: '6px' }}>
-                <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--color-border-subtle)', marginBottom: '4px' }}>
-                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>{displayName}</div>
-                  <div className="tc-supporting-text" style={{ fontSize: '12px' }}>
-                    {user?.email}
+            {profileOpen && (
+              <div className="tc-dropdown-panel" style={{ width: '236px', padding: '6px' }} role="menu" aria-label="Account options">
+                <div
+                  style={{
+                    padding: '10px 10px',
+                    borderBottom: '1px solid var(--color-border-subtle)',
+                    marginBottom: '4px',
+                  }}
+                >
+                  <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--color-text-primary)' }}>
+                    {displayName}
                   </div>
+                  {institutionalId && (
+                    <div className="tc-supporting-text" style={{ fontSize: '12px', marginTop: '2px' }}>
+                      {institutionalId}
+                    </div>
+                  )}
                 </div>
                 <button
                   type="button"
+                  role="menuitem"
                   className="tc-account-menu-item"
-                  onClick={handleProfileNavigate}
+                  onClick={() => handleAccountNavigate(accountRoutes.profileTo)}
                 >
                   <User size={15} aria-hidden="true" />
-                  <span>{profileTarget.label}</span>
+                  <span>My Profile</span>
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
+                  className="tc-account-menu-item"
+                  onClick={() => handleAccountNavigate(accountRoutes.settingsTo)}
+                >
+                  <Settings size={15} aria-hidden="true" />
+                  <span>Settings</span>
+                </button>
+                <hr className="tc-sidebar__sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  role="menuitem"
                   className="tc-account-menu-item tc-account-menu-item--danger"
                   onClick={handleLogout}
                 >

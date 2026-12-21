@@ -6,8 +6,6 @@ import {
   Map,
   Navigation,
   Route,
-  Settings,
-  User,
   Wrench,
 } from 'lucide-react';
 import type { PortalNavigationConfig } from '../types/navigation';
@@ -36,14 +34,7 @@ export const driverNavigation: PortalNavigationConfig = {
       items: [
         { label: 'Vehicle Inspection', to: '/driver/vehicle-inspection', icon: ClipboardCheck },
         { label: 'Maintenance & Breakdown', to: '/driver/maintenance', icon: Wrench },
-      ],
-    },
-    {
-      category: 'Account',
-      items: [
         { label: 'Notifications', to: '/driver/notifications', icon: Bell },
-        { label: 'My Profile', to: '/driver/profile', icon: User },
-        { label: 'Settings', to: '/driver/settings', icon: Settings },
       ],
     },
   ],

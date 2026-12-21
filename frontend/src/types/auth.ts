@@ -2,6 +2,7 @@ export type UserRole = 'student' | 'driver' | 'incharge' | 'admin';
 
 export interface AuthUser {
   uid: string;
+  institutionalId: string;
   email: string;
   displayName: string;
   role: UserRole;
@@ -16,7 +17,7 @@ export interface AuthState {
 
 export interface AuthContextValue extends AuthState {
   /**
-   * Development-only helper to preview authenticated portal routes before Phase 5 Firebase Auth.
+   * Development-only helper to preview authenticated portal routes before Firebase Auth.
    * Disabled in production builds.
    */
   setDevPreviewRole: (role: UserRole | null) => void;

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { DEMO_USERS } from '../data/demoData';
 import type { AuthContextValue, AuthUser, UserRole } from '../types/auth';
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -16,10 +17,14 @@ function readInitialDevPreviewRole(): UserRole | null {
 }
 
 function buildDevPreviewUser(role: UserRole): AuthUser {
+  const demoUser = DEMO_USERS[role];
   return {
-    uid: `dev-preview-${role}`,
-    email: `${role}@transitcore.local`,
-    displayName: `Dev Preview (${role})`,
+    uid: demoUser.uid,
+    institutionalId: demoUser.identifier,
+    email: demoUser.identifier.includes('@')
+      ? demoUser.identifier
+      : `${demoUser.identifier.toLowerCase()}@transitcore.demo`,
+    displayName: demoUser.displayName,
     role,
   };
 }

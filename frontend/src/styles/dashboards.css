@@ -8,16 +8,18 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 16px 20px;
+  padding: 20px 24px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .tc-ops-surface {
   background-color: var(--color-white);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .tc-ops-surface__head {
@@ -26,7 +28,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 20px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--color-border-default);
 }
 
@@ -37,7 +39,7 @@
 }
 
 .tc-ops-surface__body {
-  padding: 18px 20px;
+  padding: 20px 24px;
 }
 
 .tc-ops-row {
@@ -168,10 +170,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  padding: 12px 20px;
+  padding: 16px 24px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
   font-size: 13.5px;
 }
 
