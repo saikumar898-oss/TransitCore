@@ -3,7 +3,15 @@
    ========================================================================== */
 
 .tc-pub-section {
-  padding: 72px 0;
+  padding: 64px 0;
+  scroll-margin-top: var(--public-navbar-height);
+}
+
+.tc-pub-hero {
+  background-color: var(--color-white);
+  border-bottom: 1px solid var(--color-border-default);
+  padding: 56px 0 64px;
+  scroll-margin-top: var(--public-navbar-height);
 }
 
 .tc-pub-section--white {
@@ -118,7 +126,7 @@
 .tc-pub-panel {
   background-color: var(--color-white);
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   padding: 24px;
 }
 

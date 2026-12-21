@@ -48,3 +48,9 @@
 ### Shared Layout Finishing & Visual Consistency
 - Updated `tokens.css`, `portal.css`, and `dashboards.css` with a subtly floating `16px`-radius sidebar (`12px` outer margin, `232px` expanded / `68px` collapsed, `8px` nav items), standardized `10px` card radius with `20px–24px` padding, and `8px` button/input radii.
 - Consolidated profile & logout into a single top-right header account dropdown (`displayName`, `institutionalId`, `My Profile`, `Settings`, `Logout`) using realistic demo user names (`Aarav Sharma`, `Rajesh Kumar`, `Meenakshi Sundaram`, `Dr. Kavitha Nair`) and removed duplicate sidebar profile/account sections while preserving all 61 routes.
+
+### Single-Page Public Website & Collapsed Sidebar Refinement
+- Converted the public website into a single continuous landing page (`Home.tsx`) with `#home`, `#about`, `#features`, `#how-it-works`, `#contact`, and `PublicFooter`.
+- Removed all cartoon SVG bus illustrations from the public site; replaced the hero right panel with a live product journey preview (`Bus 07`, pickup ETA, connected route timeline, Dual GPS badge, student seat availability).
+- Updated `PublicNavbar` and `MobileNavigation` for smooth scroll navigation with active scrollspy underline and `80px` sticky header offset; preserved `/about`, `/features`, `/how-it-works`, `/contact` as compatibility redirects to `/#<section>`.
+- Refined `PortalLayout` collapsed sidebar (`68px`) to preserve the compact TransitCore logo mark, centered navigation icons with tooltips, clear active route highlight, and `localStorage` persistence (`transitcore_sidebar_collapsed`, expanded by default).

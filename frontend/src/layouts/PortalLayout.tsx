@@ -38,8 +38,15 @@ const EXTRA_PAGE_TITLES: Record<string, string> = {
   '/incharge/profile-settings': 'My Profile & Settings',
 };
 
+const SIDEBAR_STORAGE_KEY = 'transitcore_sidebar_collapsed';
+
+function readInitialSidebarCollapsed(): boolean {
+  const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  return saved === 'true';
+}
+
 export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -135,14 +142,12 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
         )}
       >
         <div className="tc-sidebar__brand">
-          {!collapsed && (
-            <div className="tc-sidebar__logo-group">
-              <span className="tc-sidebar__logo-mark" aria-hidden="true">
-                <BusFront size={18} />
-              </span>
-              <span className="tc-sidebar__brand-name">TransitCore</span>
-            </div>
-          )}
+          <div className="tc-sidebar__logo-group">
+            <span className="tc-sidebar__logo-mark" aria-hidden="true">
+              <BusFront size={18} />
+            </span>
+            {!collapsed && <span className="tc-sidebar__brand-name">TransitCore</span>}
+          </div>
 
           <IconButton
             className="tc-sidebar__collapse-btn"
@@ -150,7 +155,13 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
             size="sm"
             variant="ghost"
             icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            onClick={() => setCollapsed((prev) => !prev)}
+            onClick={() =>
+              setCollapsed((prev) => {
+                const next = !prev;
+                window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+                return next;
+              })
+            }
           />
 
           {mobileOpen && (

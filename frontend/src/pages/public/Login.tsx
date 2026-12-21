@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
-import { Container } from '../../components/common';
+import { ArrowLeft, BusFront, Eye, EyeOff } from 'lucide-react';
 import { Alert } from '../../components/feedback';
 import { Button, IconButton, Input } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
@@ -19,7 +18,7 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ institutionalId?: string; password?: string }>({});
-  const [authStatusMessage, setAuthStatusMessage] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [devRole, setDevRole] = useState<UserRole>('student');
 
   const navigate = useNavigate();
@@ -42,11 +41,9 @@ export const Login: React.FC = () => {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // Never trust client-side role selection or store/simulate real credentials.
+    // Do not collect or store real credentials while Firebase Auth is pending.
     setPassword('');
-    setAuthStatusMessage(
-      'Firebase Authentication and backend credential verification are not connected yet. Role resolution will occur server-side once integrated.'
-    );
+    setAuthNotice('Firebase Authentication is not connected yet.');
   };
 
   const handleDevAccess = () => {
@@ -56,183 +53,169 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <Container>
-      <div
-        style={{
-          minHeight: 'calc(100vh - 280px)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '48px 0',
-        }}
-      >
-        <div style={{ width: '100%', maxWidth: '420px' }}>
-          {/* Minimal Institutional Header */}
-          <div style={{ marginBottom: '24px' }}>
-            <div className="tc-pub-eyebrow">Closed Institutional Access</div>
-            <h1
-              style={{
-                fontSize: '26px',
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-                color: 'var(--color-midnight-indigo)',
-                lineHeight: 1.2,
+    <main
+      style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--color-white)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: '390px' }}>
+        {/* TransitCore Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '28px' }}>
+          <span
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              backgroundColor: 'var(--color-primary-navy)',
+              color: 'var(--color-white)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+            aria-hidden="true"
+          >
+            <BusFront size={18} />
+          </span>
+          <span
+            style={{
+              fontSize: '18px',
+              fontWeight: 700,
+              letterSpacing: '-0.015em',
+              color: 'var(--color-primary-navy)',
+            }}
+          >
+            TransitCore
+          </span>
+        </div>
+
+        {/* Minimal Sign-In Card */}
+        <div
+          style={{
+            backgroundColor: 'var(--color-white)',
+            border: '1px solid var(--color-border-default)',
+            borderRadius: '10px',
+            padding: '28px',
+          }}
+        >
+          <h1
+            style={{
+              fontSize: '22px',
+              fontWeight: 600,
+              color: 'var(--color-text-primary)',
+              marginBottom: '20px',
+            }}
+          >
+            Sign in
+          </h1>
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+          >
+            <Input
+              label="Institutional ID"
+              type="text"
+              value={institutionalId}
+              onChange={(e) => {
+                setInstitutionalId(e.target.value);
+                setAuthNotice(null);
               }}
-            >
-              Sign in to TransitCore
-            </h1>
-            <p className="tc-supporting-text" style={{ marginTop: '6px' }}>
-              Enter your Transport Admin–issued institutional ID and password. Your portal role is
-              verified automatically on sign-in.
-            </p>
-          </div>
+              placeholder="Enter your institutional ID"
+              error={errors.institutionalId}
+              required
+              autoComplete="username"
+            />
 
-          {/* Single Common Login Surface */}
-          <div className="tc-pub-panel" style={{ padding: '28px' }}>
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-            >
-              <Input
-                label="Institutional ID"
-                type="text"
-                value={institutionalId}
-                onChange={(e) => {
-                  setInstitutionalId(e.target.value);
-                  setAuthStatusMessage(null);
-                }}
-                placeholder="Enter your institutional ID"
-                leftIcon={<User size={15} />}
-                error={errors.institutionalId}
-                required
-                autoComplete="username"
-              />
-
-              <div>
-                <div style={{ position: 'relative' }}>
-                  <Input
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setAuthStatusMessage(null);
-                    }}
-                    placeholder="Enter your password"
-                    leftIcon={<Lock size={15} />}
-                    error={errors.password}
-                    required
-                    autoComplete="current-password"
+            <div>
+              <div style={{ position: 'relative' }}>
+                <Input
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setAuthNotice(null);
+                  }}
+                  placeholder="Enter your password"
+                  error={errors.password}
+                  required
+                  autoComplete="current-password"
+                />
+                <div style={{ position: 'absolute', right: '4px', top: '28px' }}>
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label={showPassword ? 'Hide password' : 'Show password'}
+                    icon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    onClick={() => setShowPassword((prev) => !prev)}
                   />
-                  <div style={{ position: 'absolute', right: '4px', top: '28px' }}>
-                    <IconButton
-                      size="sm"
-                      variant="ghost"
-                      label={showPassword ? 'Hide password' : 'Show password'}
-                      icon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      onClick={() => setShowPassword((prev) => !prev)}
-                    />
-                  </div>
                 </div>
               </div>
-
-              {authStatusMessage && (
-                <Alert variant="info" title="Authentication Pending Integration">
-                  {authStatusMessage}
-                </Alert>
-              )}
-
-              <Button type="submit" variant="primary" size="lg" fullWidth rightIcon={<ArrowRight size={16} />}>
-                Sign in
-              </Button>
-            </form>
-
-            {/* Account Assistance */}
-            <div
-              style={{
-                marginTop: '18px',
-                paddingTop: '16px',
-                borderTop: '1px solid var(--color-border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                flexWrap: 'wrap',
-                fontSize: '13px',
-              }}
-            >
-              <Link
-                to="/forgot-password"
-                style={{ fontWeight: 500, color: 'var(--color-primary-navy)' }}
-              >
-                Forgot password?
-              </Link>
-              <Link to="/contact" style={{ color: 'var(--color-text-secondary)' }}>
-                Account assistance
-              </Link>
-            </div>
-          </div>
-
-          <p
-            className="tc-supporting-text"
-            style={{ marginTop: '14px', textAlign: 'center', fontSize: '12.5px' }}
-          >
-            Accounts are provisioned exclusively by your Transport Admin. Public registration is not
-            available.
-          </p>
-
-          {/* Separate Development-Only Testing Access (disabled in production) */}
-          {import.meta.env.DEV && (
-            <details
-              style={{
-                marginTop: '24px',
-                padding: '12px 16px',
-                backgroundColor: 'var(--color-dashboard-bg)',
-                border: '1px dashed var(--color-border-default)',
-                borderRadius: 'var(--radius-control)',
-              }}
-            >
-              <summary
-                style={{
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  color: 'var(--color-text-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                Development Testing Access (DEV build only)
-              </summary>
-              <div
-                style={{
-                  marginTop: '12px',
-                  display: 'flex',
-                  gap: '8px',
-                  alignItems: 'center',
-                }}
-              >
-                <select
-                  aria-label="Select development preview role"
-                  className="tc-select"
-                  style={{ height: '36px', flex: 1 }}
-                  value={devRole}
-                  onChange={(e) => setDevRole(e.target.value as UserRole)}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
+                <Link
+                  to="/forgot-password"
+                  style={{ fontSize: '13px', fontWeight: 500, color: 'var(--color-primary-navy)' }}
                 >
-                  <option value="student">student</option>
-                  <option value="driver">driver</option>
-                  <option value="incharge">incharge</option>
-                  <option value="admin">admin</option>
-                </select>
-                <Button size="sm" variant="secondary" onClick={handleDevAccess}>
-                  Open Portal
-                </Button>
+                  Forgot password?
+                </Link>
               </div>
-            </details>
+            </div>
+
+            {authNotice && <Alert variant="info">{authNotice}</Alert>}
+
+            <Button type="submit" variant="primary" size="lg" fullWidth>
+              Sign in
+            </Button>
+          </form>
+        </div>
+
+        {/* Back to Home Link */}
+        <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+          <Link
+            to="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '13.5px',
+              fontWeight: 500,
+              color: 'var(--color-text-secondary)',
+            }}
+          >
+            <ArrowLeft size={14} />
+            <span>Back to home</span>
+          </Link>
+
+          {import.meta.env.DEV && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <select
+                aria-label="Development role preview"
+                className="tc-select"
+                style={{ height: '30px', fontSize: '12px', padding: '0 8px', width: '100px' }}
+                value={devRole}
+                onChange={(e) => setDevRole(e.target.value as UserRole)}
+              >
+                <option value="student">student</option>
+                <option value="driver">driver</option>
+                <option value="incharge">incharge</option>
+                <option value="admin">admin</option>
+              </select>
+              <Button size="sm" variant="secondary" style={{ height: '30px', fontSize: '12px' }} onClick={handleDevAccess}>
+                Dev Open
+              </Button>
+            </div>
           )}
         </div>
       </div>
-    </Container>
+    </main>
   );
 };
 

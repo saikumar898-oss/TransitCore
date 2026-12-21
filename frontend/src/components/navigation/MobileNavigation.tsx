@@ -2,19 +2,23 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { LOGIN_PORTAL_ROUTE, PUBLIC_NAV_ITEMS } from '../../config/navigation';
+import { LOGIN_PORTAL_ROUTE, PUBLIC_NAV_ITEMS, type PublicSectionItem } from '../../config/publicNavigation';
+import { cn } from '../../utils/cn';
 import { Button } from '../ui/Button';
 import { Divider } from '../ui/Divider';
-import { NavigationLink } from './NavigationLink';
 
 export interface MobileNavigationProps {
   isOpen: boolean;
+  activeSection: PublicSectionItem['id'] | null;
+  onSelectSection: (id: PublicSectionItem['id']) => void;
   onClose: () => void;
   toggleButtonRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 export const MobileNavigation: React.FC<MobileNavigationProps> = ({
   isOpen,
+  activeSection,
+  onSelectSection,
   onClose,
   toggleButtonRef,
 }) => {
@@ -59,16 +63,25 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
           transition={{ duration: 0.18 }}
         >
           <nav aria-label="Mobile primary navigation" className="tc-mobile-nav-list">
-            {PUBLIC_NAV_ITEMS.map((item) => (
-              <NavigationLink
-                key={item.to}
-                to={item.to}
-                label={item.label}
-                end={item.end}
-                mobile
-                onClick={onClose}
-              />
-            ))}
+            {PUBLIC_NAV_ITEMS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`/#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectSection(item.id);
+                  }}
+                  className={cn(
+                    'tc-mobile-nav-link',
+                    isActive && 'tc-mobile-nav-link--active'
+                  )}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
           <Divider />
           <Button

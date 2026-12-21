@@ -1,9 +1,27 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BusFront } from 'lucide-react';
+import { PUBLIC_NAV_ITEMS, type PublicSectionItem } from '../../config/publicNavigation';
 import { Container } from '../common';
 
 export const PublicFooter: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleSectionLink = (id: PublicSectionItem['id']) => {
+    if (location.pathname !== '/') {
+      navigate(`/#${id}`);
+      return;
+    }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80),
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+  };
+
   return (
     <footer className="tc-pub-footer">
       <Container>
@@ -12,9 +30,9 @@ export const PublicFooter: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
               <span
                 style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: 'var(--radius-md)',
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: 'var(--radius-control)',
                   backgroundColor: 'var(--color-primary-navy)',
                   color: 'var(--color-white)',
                   display: 'inline-flex',
@@ -30,27 +48,35 @@ export const PublicFooter: React.FC = () => {
               </span>
             </div>
             <p style={{ fontSize: '14px', lineHeight: 1.6, maxWidth: '380px', color: '#94A3B8' }}>
-              Verify. Predict. Recover. Institutional campus transportation operations, Dual GPS
-              verification, QR boarding attendance, and breakdown recovery.
+              Verify. Predict. Recover. Centralized institutional campus transportation operations,
+              Dual GPS verification, QR boarding, and breakdown recovery.
             </p>
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '12px' }}>
-              Platform
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '10px' }}>
+              Sections
             </div>
-            <Link to="/" className="tc-pub-footer-link">Home</Link>
-            <Link to="/about" className="tc-pub-footer-link">About</Link>
-            <Link to="/features" className="tc-pub-footer-link">Features</Link>
-            <Link to="/how-it-works" className="tc-pub-footer-link">How It Works</Link>
+            {PUBLIC_NAV_ITEMS.map((item) => (
+              <a
+                key={item.id}
+                href={`/#${item.id}`}
+                className="tc-pub-footer-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSectionLink(item.id);
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '12px' }}>
-              Access &amp; Support
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '10px' }}>
+              Institutional Portal
             </div>
             <Link to="/login" className="tc-pub-footer-link">Login Portal</Link>
-            <Link to="/contact" className="tc-pub-footer-link">Contact Support</Link>
             <Link to="/forgot-password" className="tc-pub-footer-link">Password Recovery</Link>
           </div>
         </div>
@@ -67,7 +93,7 @@ export const PublicFooter: React.FC = () => {
           }}
         >
           <span>TransitCore — Campus Transportation &amp; Fleet Management</span>
-          <span>Frontend Demonstration Build</span>
+          <span>Closed Institutional Platform • Frontend Demonstration</span>
         </div>
       </Container>
     </footer>

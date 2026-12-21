@@ -1,15 +1,14 @@
-export interface PublicNavItem {
+export interface PublicSectionItem {
+  id: 'home' | 'about' | 'features' | 'how-it-works' | 'contact';
   label: string;
-  to: string;
-  end?: boolean;
 }
 
-export const PUBLIC_NAV_ITEMS: PublicNavItem[] = [
-  { label: 'Home', to: '/', end: true },
-  { label: 'About', to: '/about' },
-  { label: 'Features', to: '/features' },
-  { label: 'How It Works', to: '/how-it-works' },
-  { label: 'Contact', to: '/contact' },
+export const PUBLIC_NAV_ITEMS: PublicSectionItem[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'features', label: 'Features' },
+  { id: 'how-it-works', label: 'How It Works' },
+  { id: 'contact', label: 'Contact' },
 ];
 
 export const LOGIN_PORTAL_ROUTE = '/login';
