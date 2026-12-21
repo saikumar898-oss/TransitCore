@@ -11,7 +11,7 @@ import { Container } from '../../components/common';
 import { DualGPSBadge, ProgressBar, StatusBadge } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
 import { Button, Input, Select, Textarea } from '../../components/ui';
-import { DEMO_ROUTES, DEMO_VEHICLES, INITIAL_DEMO_TRIPS } from '../../data/demoData';
+import { TransitConnectivityDiagram } from '../../components/visuals';
 import type { GPSTrackingState } from '../../types/domain';
 
 const GPS_PREVIEW: Record<
@@ -145,12 +145,6 @@ export const Home: React.FC = () => {
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Demo reference data
-  const bus07 = DEMO_VEHICLES[0];
-  const route04 = DEMO_ROUTES[0];
-  const trip07 = INITIAL_DEMO_TRIPS[0];
-  const availableStudentSeats = bus07.studentSeats - trip07.occupiedStudentSeats;
-
   useEffect(() => {
     if (!location.hash) return;
     const id = location.hash.replace('#', '');
@@ -161,8 +155,8 @@ export const Home: React.FC = () => {
     window.scrollTo({ top: Math.max(0, top), behavior: prefersReduced ? 'auto' : 'smooth' });
   }, [location.hash]);
 
-  const scrollToFeatures = () => {
-    const target = document.getElementById('features');
+  const scrollToHowItWorks = () => {
+    const target = document.getElementById('how-it-works');
     if (!target) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({
@@ -199,122 +193,23 @@ export const Home: React.FC = () => {
         <Container>
           <div className="tc-pub-hero-grid">
             <div>
-              <div className="tc-pub-eyebrow">Verify. Predict. Recover.</div>
-              <h1 className="tc-pub-hero-title">Smarter Campus Mobility.</h1>
+              <h1 className="tc-pub-hero-title">Every journey. Connected.</h1>
               <p className="tc-pub-hero-sub">
-                Manage campus journeys, verified boarding, and fleet operations from one connected
-                platform.
+                Smarter campus transport, verified boarding and reliable fleet coordination.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                 <Link to="/login">
                   <Button variant="primary" size="lg" rightIcon={<ArrowRight size={16} />}>
-                    Login Portal
+                    Access Portal
                   </Button>
                 </Link>
-                <Button variant="secondary" size="lg" onClick={scrollToFeatures}>
-                  Explore Features
+                <Button variant="secondary" size="lg" onClick={scrollToHowItWorks}>
+                  How It Works
                 </Button>
               </div>
             </div>
 
-            {/* Product Interface Preview (Synthetic Demo Data) */}
-            <div className="tc-pub-panel" aria-label="TransitCore journey preview">
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  gap: '12px',
-                  paddingBottom: '14px',
-                  borderBottom: '1px solid var(--color-border-subtle)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                    {bus07.busNumber} • {route04.code} {route04.name}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginTop: '4px' }}>
-                    <span className="tc-tabular" style={{ fontSize: '24px', fontWeight: 700, color: 'var(--color-primary-navy)' }}>
-                      07:38 AM
-                    </span>
-                    <span style={{ fontSize: '14px', fontWeight: 600 }}>
-                      Est. pickup at Science Park
-                    </span>
-                  </div>
-                </div>
-                <DualGPSBadge state="dual_consistent" />
-              </div>
-
-              {/* Connected Route Timeline */}
-              <div style={{ padding: '14px 0', borderBottom: '1px solid var(--color-border-subtle)' }}>
-                {route04.stops.map((stop) => (
-                  <div
-                    key={stop.id}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '76px 18px 1fr auto',
-                      gap: '10px',
-                      alignItems: 'center',
-                      padding: '6px 0',
-                      fontSize: '13px',
-                    }}
-                  >
-                    <span className="tc-tabular" style={{ color: 'var(--color-text-secondary)' }}>
-                      {stop.estimatedTime}
-                    </span>
-                    <span
-                      className={`tc-stop-dot ${
-                        stop.status === 'completed'
-                          ? 'tc-stop-dot--passed'
-                          : stop.status === 'next'
-                            ? 'tc-stop-dot--next'
-                            : ''
-                      }`}
-                    />
-                    <span style={{ fontWeight: stop.status === 'next' ? 600 : 400 }}>
-                      {stop.name}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color:
-                          stop.status === 'completed'
-                            ? 'var(--color-status-success)'
-                            : stop.status === 'next'
-                              ? 'var(--color-primary-navy)'
-                              : 'var(--color-text-muted)',
-                      }}
-                    >
-                      {stop.status === 'completed' ? 'Passed' : stop.status === 'next' ? 'Next' : 'Upcoming'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div
-                style={{
-                  paddingTop: '14px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '12px',
-                  flexWrap: 'wrap',
-                  fontSize: '13px',
-                }}
-              >
-                <span>
-                  Journey Status: <strong style={{ color: 'var(--color-status-success)' }}>In Progress (+3 min)</strong>
-                </span>
-                <span className="tc-tabular">
-                  Student Seats Open: <strong>{availableStudentSeats} / {bus07.studentSeats}</strong>
-                </span>
-                <span className="tc-supporting-text" style={{ fontSize: '11.5px' }}>
-                  Demonstration Preview Data
-                </span>
-              </div>
-            </div>
+            <TransitConnectivityDiagram />
           </div>
         </Container>
       </section>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BusFront, Eye, EyeOff } from 'lucide-react';
 import { Alert } from '../../components/feedback';
 import { Button, IconButton, Input } from '../../components/ui';
+import { AnimatedGridBeam } from '../../components/visuals';
 
 export const Login: React.FC = () => {
   const [institutionalId, setInstitutionalId] = useState('');
@@ -34,18 +35,9 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        backgroundColor: 'var(--color-dashboard-bg)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: '400px' }}>
+    <main className="tc-login-page">
+      <AnimatedGridBeam />
+      <div className="tc-login-content">
         {/* Centered TransitCore Branding */}
         <div
           style={{

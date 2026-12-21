@@ -11,17 +11,18 @@ export const DriverDashboard: React.FC = () => {
     trips,
     gpsRecords,
     bus07Inspection,
-    maintenanceRecords,
     updateInspectionItem,
     updateTripStatus,
     setVehicleGPSState,
     addDemoIncident,
     addDemoMaintenance,
+    getVehicleReadiness,
   } = useDemoState();
 
   const [reportCategory, setReportCategory] = useState<'technical' | 'breakdown' | 'emergency'>('technical');
   const [reportTitle, setReportTitle] = useState('');
   const [reportNotes, setReportNotes] = useState('');
+  const [reportError, setReportError] = useState<string | undefined>(undefined);
   const [reportFeedback, setReportFeedback] = useState<string | null>(null);
 
   const vehicle = DEMO_VEHICLES.find((v) => v.id === 'veh-07')!;
@@ -29,19 +30,18 @@ export const DriverDashboard: React.FC = () => {
   const driverTrips = trips.filter((t) => t.vehicleId === vehicle.id);
   const morningTrip = driverTrips.find((t) => t.shift === 'Morning')!;
   const gps = gpsRecords.find((g) => g.vehicleId === vehicle.id)!;
-  const vehicleMaintenance = maintenanceRecords.filter((m) => m.vehicleId === vehicle.id);
 
-  const incompleteMandatory = bus07Inspection.some(
-    (item) => item.mandatory && (item.status === 'pending' || item.status === 'critical')
-  );
-  const hasCriticalMaintenance = vehicleMaintenance.some(
-    (m) => m.severity === 'critical' && m.status !== 'resolved'
-  );
-  const isVehicleReady = !incompleteMandatory && !hasCriticalMaintenance;
+  const readiness = getVehicleReadiness(vehicle.id);
+  const isVehicleReady = readiness.ready;
 
   const handleReportSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!reportTitle.trim()) return;
+    if (!reportTitle.trim()) {
+      setReportError('Please enter a short summary before submitting.');
+      setReportFeedback(null);
+      return;
+    }
+    setReportError(undefined);
 
     if (reportCategory === 'technical') {
       addDemoMaintenance({
@@ -159,20 +159,21 @@ export const DriverDashboard: React.FC = () => {
                     <td style={{ fontWeight: 500 }}>{item.label}</td>
                     <td className="tc-supporting-text">{item.category}</td>
                     <td>
-                      <select
-                        aria-label={`Inspection status for ${item.label}`}
-                        className="tc-select"
-                        style={{ width: '150px', height: '38px' }}
-                        value={item.status}
-                        onChange={(e) =>
-                          updateInspectionItem(item.id, e.target.value as DemoInspectionItem['status'])
-                        }
-                      >
-                        <option value="pass">Pass</option>
-                        <option value="attention">Needs Attention</option>
-                        <option value="critical">Critical Issue</option>
-                        <option value="pending">Pending</option>
-                      </select>
+                      <div style={{ width: '160px' }}>
+                        <Select
+                          aria-label={`Inspection status for ${item.label}`}
+                          value={item.status}
+                          onChange={(e) =>
+                            updateInspectionItem(item.id, e.target.value as DemoInspectionItem['status'])
+                          }
+                          options={[
+                            { value: 'pass', label: 'Pass' },
+                            { value: 'attention', label: 'Needs Attention' },
+                            { value: 'critical', label: 'Critical Issue' },
+                            { value: 'pending', label: 'Pending' },
+                          ]}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -257,9 +258,10 @@ export const DriverDashboard: React.FC = () => {
                 <Select
                   label="Report Category"
                   value={reportCategory}
-                  onChange={(e) =>
-                    setReportCategory(e.target.value as 'technical' | 'breakdown' | 'emergency')
-                  }
+                  onChange={(e) => {
+                    setReportCategory(e.target.value as 'technical' | 'breakdown' | 'emergency');
+                    setReportFeedback(null);
+                  }}
                   options={[
                     { value: 'technical', label: 'Technical / Maintenance Issue' },
                     { value: 'breakdown', label: 'Vehicle Breakdown' },
@@ -269,8 +271,13 @@ export const DriverDashboard: React.FC = () => {
                 <Input
                   label="Summary"
                   value={reportTitle}
-                  onChange={(e) => setReportTitle(e.target.value)}
+                  onChange={(e) => {
+                    setReportTitle(e.target.value);
+                    if (reportError) setReportError(undefined);
+                    if (reportFeedback) setReportFeedback(null);
+                  }}
                   placeholder="Describe issue observed while stationary"
+                  error={reportError}
                   required
                 />
                 <Textarea
