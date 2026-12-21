@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env';
 import { HttpError } from '../utils/appError';
 
 interface FirebaseLikeError extends Error {
-  code?: string;
+  code?: string | number;
   statusCode?: number;
 }
 
@@ -16,6 +17,16 @@ const FIREBASE_ERROR_MAP: Record<string, { status: number; code: string; message
     status: 401,
     code: 'TOKEN_REVOKED',
     message: 'Session has been revoked. Please sign in again.',
+  },
+  'auth/invalid-id-token': {
+    status: 401,
+    code: 'INVALID_AUTH_TOKEN',
+    message: 'Invalid Firebase ID token.',
+  },
+  'auth/project-id-mismatch': {
+    status: 401,
+    code: 'TOKEN_PROJECT_MISMATCH',
+    message: 'Firebase ID token was issued for a different project.',
   },
   'auth/argument-error': {
     status: 401,
@@ -37,6 +48,11 @@ const FIREBASE_ERROR_MAP: Record<string, { status: number; code: string; message
     code: 'WEAK_PASSWORD',
     message: 'Password must be at least 6 characters.',
   },
+  'auth/insufficient-permission': {
+    status: 500,
+    code: 'FIREBASE_PERMISSION_ERROR',
+    message: 'Firebase Admin credential lacks required project permissions.',
+  },
 };
 
 /**
@@ -44,11 +60,14 @@ const FIREBASE_ERROR_MAP: Record<string, { status: number; code: string; message
  */
 export const errorHandler = (
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
   if (err instanceof HttpError) {
+    if (env.nodeEnv === 'development') {
+      console.warn(`[API ${err.statusCode}] ${req.method} ${req.originalUrl} -> ${err.code}`);
+    }
     res.status(err.statusCode).json({
       status: 'error',
       code: err.code,
@@ -59,8 +78,15 @@ export const errorHandler = (
   }
 
   const fbErr = err as FirebaseLikeError;
-  if (fbErr.code && FIREBASE_ERROR_MAP[fbErr.code]) {
-    const mapped = FIREBASE_ERROR_MAP[fbErr.code];
+  const errCode = fbErr.code !== undefined ? String(fbErr.code) : undefined;
+
+  if (errCode && FIREBASE_ERROR_MAP[errCode]) {
+    const mapped = FIREBASE_ERROR_MAP[errCode];
+    if (env.nodeEnv === 'development') {
+      console.warn(
+        `[Firebase ${mapped.status}] ${req.method} ${req.originalUrl} -> ${errCode} (${mapped.code})`
+      );
+    }
     res.status(mapped.status).json({
       status: 'error',
       code: mapped.code,
@@ -70,6 +96,14 @@ export const errorHandler = (
   }
 
   const statusCode = fbErr.statusCode ?? 500;
+  if (env.nodeEnv === 'development') {
+    console.error(`[API ${statusCode}] ${req.method} ${req.originalUrl}`, {
+      name: err.name,
+      code: errCode,
+      message: err.message,
+    });
+  }
+
   res.status(statusCode).json({
     status: 'error',
     code: 'INTERNAL_SERVER_ERROR',

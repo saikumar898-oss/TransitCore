@@ -20,6 +20,13 @@ export function getFirebaseApp(): App {
     credential: applicationDefault(),
     projectId: env.firebaseProjectId,
   });
+
+  if (env.nodeEnv === 'development') {
+    console.info(
+      `[Firebase Admin] Initialized for project "${env.firebaseProjectId}" (credentialsConfigured=${env.hasGoogleCredentialsPath})`
+    );
+  }
+
   return cachedApp;
 }
 
