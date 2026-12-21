@@ -18,6 +18,7 @@ import { useDemoState } from '../context/DemoStateContext';
 import type { UserRole } from '../types/auth';
 import type { PortalNavigationConfig } from '../types/navigation';
 import { cn } from '../utils/cn';
+import { readStorageItem, writeStorageItem } from '../utils/storage';
 
 export interface PortalLayoutProps {
   navigation: PortalNavigationConfig;
@@ -41,7 +42,7 @@ const EXTRA_PAGE_TITLES: Record<string, string> = {
 const SIDEBAR_STORAGE_KEY = 'transitcore_sidebar_collapsed';
 
 function readInitialSidebarCollapsed(): boolean {
-  const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  const saved = readStorageItem(SIDEBAR_STORAGE_KEY);
   return saved === 'true';
 }
 
@@ -169,7 +170,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({ navigation }) => {
           onClick={() =>
             setCollapsed((prev) => {
               const next = !prev;
-              window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+              writeStorageItem(SIDEBAR_STORAGE_KEY, String(next));
               return next;
             })
           }

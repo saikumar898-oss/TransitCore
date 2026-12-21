@@ -71,12 +71,19 @@ export const InchargeDashboard: React.FC = () => {
     DEMO_PASSENGERS_BUS_07.find((p) => p.id === selectedPassengerId) ?? DEMO_PASSENGERS_BUS_07[0];
 
   const handleBoard = (passenger: DemoPassenger, method: 'qr_preview' | 'manual') => {
+    if (method === 'manual' && !manualReason.trim()) {
+      setBoardingFeedback({
+        tone: 'danger',
+        text: 'Enter a manual fallback reason before verifying boarding manually.',
+      });
+      return;
+    }
     const res = recordDemoBoarding(
       passenger.id,
       passenger.name,
       passenger.passengerType,
       method,
-      method === 'manual' ? manualReason : undefined
+      method === 'manual' ? manualReason.trim() : undefined
     );
     setBoardingFeedback({
       tone: res.ok ? 'success' : 'danger',
@@ -288,6 +295,7 @@ export const InchargeDashboard: React.FC = () => {
                 label="Manual Fallback Reason"
                 value={manualReason}
                 onChange={(e) => setManualReason(e.target.value)}
+                placeholder="Required for manual verification (e.g. ID card faded)"
               />
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <Button variant="primary" onClick={() => handleBoard(selectedPassenger, 'qr_preview')}>

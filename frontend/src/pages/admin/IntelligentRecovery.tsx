@@ -8,7 +8,7 @@ import { DEMO_VEHICLES } from '../../data/demoData';
 import type { DemoVehicle } from '../../types/domain';
 
 export const IntelligentRecovery: React.FC = () => {
-  const { trips } = useDemoState();
+  const { trips, getVehicleReadiness } = useDemoState();
   const [affectedVehicleId, setAffectedVehicleId] = useState('veh-07');
   const [approvedReplacementId, setApprovedReplacementId] = useState<string | null>(null);
 
@@ -20,12 +20,13 @@ export const IntelligentRecovery: React.FC = () => {
 
   const candidates = DEMO_VEHICLES.filter((v) => v.id !== affectedVehicle.id).map((v) => {
     const isAvailable = v.status === 'available';
-    const isReady = v.readinessConfirmed;
+    const readiness = getVehicleReadiness(v.id);
+    const isReady = readiness.ready;
     const hasCapacity = v.totalSeats >= affectedPassengerCount;
     const eligible = isAvailable && isReady && hasCapacity;
 
     let reason = 'Eligible for immediate standby dispatch';
-    if (!isReady) reason = 'Blocked: unresolved safety or maintenance issue';
+    if (!isReady) reason = `Blocked: ${readiness.reason ?? 'unresolved safety or maintenance issue'}`;
     else if (!isAvailable) reason = `Unavailable: currently ${v.status}`;
     else if (!hasCapacity) reason = `Insufficient capacity (${v.totalSeats} < ${affectedPassengerCount} passengers)`;
 
