@@ -50,7 +50,10 @@ export const AssignedVehicle: React.FC = () => {
       </Card>
 
       <Card title="Assigned Bus Incharge" subtitle="Co-assigned onboard coordinator">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', border: '1px solid var(--color-border-default)', borderRadius: 'var(--radius-control)' }}>
+        <div
+          className="tc-inline-card tc-inline-card--compact"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
+        >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
               <UserCheck size={16} color="var(--color-primary-navy)" />

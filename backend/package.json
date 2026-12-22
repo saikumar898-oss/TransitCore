@@ -10,7 +10,9 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts"
+    "test:rules": "firebase emulators:exec --config ../firebase.json --project demo-transitcore --only database \"node --test tests/databaseRules.test.mjs\"",
+    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
+    "seed:dev": "tsx src/scripts/seedDevelopment.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -21,10 +23,12 @@
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/morgan": "^1.9.9",
     "@types/node": "^22.13.0",
+    "firebase": "^13.5.1",
     "tsx": "^4.19.3",
     "typescript": "^5.7.2"
   }

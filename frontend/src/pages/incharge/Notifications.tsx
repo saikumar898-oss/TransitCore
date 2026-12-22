@@ -17,11 +17,8 @@ export const InchargeNotifications: React.FC = () => {
           {list.map((item) => (
             <div
               key={item.id}
+              className={`tc-inline-card${item.read ? '' : ' tc-inline-card--unread'}`}
               style={{
-                padding: '14px 16px',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border-default)',
-                backgroundColor: item.read ? 'var(--color-white)' : 'var(--color-soft-blue)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'flex-start',

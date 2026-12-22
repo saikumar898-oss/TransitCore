@@ -95,14 +95,13 @@ export const MaintenanceBreakdown: React.FC = () => {
           {bus07Records.map((rec) => (
             <div
               key={rec.id}
+              className="tc-inline-card tc-inline-card--compact"
               style={{
-                padding: '12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--color-border-default)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '8px',
+                flexWrap: 'wrap',
               }}
             >
               <div>

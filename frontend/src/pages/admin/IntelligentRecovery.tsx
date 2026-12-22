@@ -1,45 +1,91 @@
-import React, { useState } from 'react';
-import { CheckCircle2, ShieldAlert } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, ShieldAlert, Sparkles } from 'lucide-react';
 import { Card, DataTable, StatusBadge } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
 import { Button, Select } from '../../components/ui';
 import { useDemoState } from '../../context/DemoStateContext';
 import { DEMO_VEHICLES } from '../../data/demoData';
-import type { DemoVehicle } from '../../types/domain';
+import {
+  analyticsService,
+  type RecoveryCandidateDTO,
+  type RecoveryRecommendationDTO,
+} from '../../services/analyticsService';
+import { isMockApiEnabled } from '../../services/apiClient';
 
 export const IntelligentRecovery: React.FC = () => {
-  const { trips, getVehicleReadiness } = useDemoState();
+  const isMock = isMockApiEnabled();
+  const { trips } = useDemoState();
   const [affectedVehicleId, setAffectedVehicleId] = useState('veh-07');
-  const [approvedReplacementId, setApprovedReplacementId] = useState<string | null>(null);
+  const [recommendation, setRecommendation] = useState<RecoveryRecommendationDTO | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approvalResult, setApprovalResult] = useState<{
+    recoveryId: string;
+    busNumber: string;
+    approvedAt: string;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const affectedVehicle = DEMO_VEHICLES.find((v) => v.id === affectedVehicleId) ?? DEMO_VEHICLES[0];
   const affectedTrip = trips.find((t) => t.vehicleId === affectedVehicle.id && t.shift === 'Morning');
   const affectedPassengerCount = affectedTrip
     ? affectedTrip.occupiedStudentSeats + affectedTrip.occupiedFacultySeats
-    : 0;
+    : 45;
 
-  const candidates = DEMO_VEHICLES.filter((v) => v.id !== affectedVehicle.id).map((v) => {
-    const isAvailable = v.status === 'available';
-    const readiness = getVehicleReadiness(v.id);
-    const isReady = readiness.ready;
-    const hasCapacity = v.totalSeats >= affectedPassengerCount;
-    const eligible = isAvailable && isReady && hasCapacity;
+  const loadRecommendation = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await analyticsService.recommendRecovery(affectedVehicleId, affectedPassengerCount);
+      setRecommendation(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to screen replacement vehicles.');
+    } finally {
+      setLoading(false);
+    }
+  }, [affectedVehicleId, affectedPassengerCount]);
 
-    let reason = 'Eligible for immediate standby dispatch';
-    if (!isReady) reason = `Blocked: ${readiness.reason ?? 'unresolved safety or maintenance issue'}`;
-    else if (!isAvailable) reason = `Unavailable: currently ${v.status}`;
-    else if (!hasCapacity) reason = `Insufficient capacity (${v.totalSeats} < ${affectedPassengerCount} passengers)`;
+  useEffect(() => {
+    loadRecommendation();
+  }, [loadRecommendation]);
 
-    return { vehicle: v, eligible, reason };
-  });
+  const handleApprove = async (candidate: RecoveryCandidateDTO) => {
+    setApprovingId(candidate.vehicleId);
+    setError(null);
+    try {
+      const res = await analyticsService.approveRecovery(
+        affectedVehicleId,
+        candidate.vehicleId,
+        `Approved standby replacement for ${affectedVehicle.busNumber}`
+      );
+      setApprovalResult({
+        recoveryId: res.recoveryId,
+        busNumber: candidate.busNumber,
+        approvedAt: res.approvedAt,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to approve recovery dispatch.');
+    } finally {
+      setApprovingId(null);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <Alert variant="info" title="Deterministic Rule-Based Recovery Screening (Demo)">
-        Replacement vehicle eligibility is evaluated strictly using deterministic safety,
-        readiness, availability, and passenger capacity rules. Administrative approval is required
-        before dispatch.
+      <Alert
+        variant="info"
+        title={
+          isMock
+            ? 'AI-Assisted Breakdown Recovery Screening (Demo)'
+            : 'AI-Assisted Breakdown Recovery Screening'
+        }
+      >
+        Replacement vehicle eligibility is evaluated deterministically using pre-trip safety
+        readiness, standby availability, and passenger capacity rules. Administrator approval is
+        always required before dispatch.
       </Alert>
+
+      {error && <Alert variant="danger">{error}</Alert>}
 
       <Card
         title="Affected Trip & Passenger Count"
@@ -50,7 +96,7 @@ export const IntelligentRecovery: React.FC = () => {
               value={affectedVehicleId}
               onChange={(e) => {
                 setAffectedVehicleId(e.target.value);
-                setApprovedReplacementId(null);
+                setApprovalResult(null);
               }}
               options={DEMO_VEHICLES.map((v) => ({
                 value: v.id,
@@ -60,7 +106,7 @@ export const IntelligentRecovery: React.FC = () => {
           </div>
         }
       >
-        <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', marginBottom: 'var(--space-4)' }}>
           <div>
             <div className="tc-supporting-text">Selected Vehicle</div>
             <div style={{ fontWeight: 700 }}>{affectedVehicle.busNumber}</div>
@@ -70,28 +116,45 @@ export const IntelligentRecovery: React.FC = () => {
             <div style={{ fontWeight: 700 }}>{affectedPassengerCount} passengers</div>
           </div>
         </div>
+
+        {recommendation && (
+          <div
+            className="tc-inline-card tc-inline-card--info"
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '8px',
+              fontSize: '13.5px',
+            }}
+          >
+            <Sparkles size={16} color="var(--color-primary-navy)" style={{ marginTop: '2px', flexShrink: 0 }} />
+            <span>{recommendation.aiSummary}</span>
+          </div>
+        )}
       </Card>
 
-      {approvedReplacementId && (
-        <Alert variant="success" title="Recovery Dispatch Approved (Demo Preview)">
-          Replacement dispatch preview recorded for{' '}
-          {DEMO_VEHICLES.find((v) => v.id === approvedReplacementId)?.busNumber}. No live SMS/FCM
-          notifications were sent.
+      {approvalResult && (
+        <Alert variant="success" title="Recovery Dispatch Approved">
+          Replacement dispatch recorded for <strong>{approvalResult.busNumber}</strong> (Ref:{' '}
+          <code>{approvalResult.recoveryId}</code>) at{' '}
+          {new Date(approvalResult.approvedAt).toLocaleTimeString()}.
         </Alert>
       )}
 
       <Card title="Replacement Vehicle Screening Results" flush>
-        <DataTable<{ vehicle: DemoVehicle; eligible: boolean; reason: string }>
-          data={candidates}
-          rowKey={(row) => row.vehicle.id}
+        <DataTable<RecoveryCandidateDTO>
+          data={recommendation?.candidates ?? []}
+          rowKey={(row) => row.vehicleId}
+          isLoading={loading}
+          emptyTitle="No standby candidates found"
           columns={[
             {
               key: 'bus',
               header: 'Candidate Vehicle',
               render: (r) => (
                 <div>
-                  <div style={{ fontWeight: 600 }}>{r.vehicle.busNumber}</div>
-                  <div className="tc-supporting-text">{r.vehicle.totalSeats} seats</div>
+                  <div style={{ fontWeight: 600 }}>{r.busNumber}</div>
+                  <div className="tc-supporting-text">{r.totalSeats} seats</div>
                 </div>
               ),
             },
@@ -114,8 +177,9 @@ export const IntelligentRecovery: React.FC = () => {
                   <Button
                     size="sm"
                     variant="primary"
+                    isLoading={approvingId === r.vehicleId}
                     leftIcon={<CheckCircle2 size={14} />}
-                    onClick={() => setApprovedReplacementId(r.vehicle.id)}
+                    onClick={() => handleApprove(r)}
                   >
                     Approve Dispatch
                   </Button>

@@ -1,5 +1,6 @@
 import { applicationDefault, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
+import { getDatabase, type Database } from 'firebase-admin/database';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { env } from './env';
 
@@ -19,6 +20,7 @@ export function getFirebaseApp(): App {
   cachedApp = initializeApp({
     credential: applicationDefault(),
     projectId: env.firebaseProjectId,
+    ...(env.firebaseDatabaseUrl ? { databaseURL: env.firebaseDatabaseUrl } : {}),
   });
 
   if (env.nodeEnv === 'development') {
@@ -36,4 +38,9 @@ export function getFirebaseAuth(): Auth {
 
 export function getFirestoreDb(): Firestore {
   return getFirestore(getFirebaseApp());
+}
+
+export function getRealtimeDb(): Database | null {
+  if (!env.firebaseDatabaseUrl) return null;
+  return getDatabase(getFirebaseApp());
 }

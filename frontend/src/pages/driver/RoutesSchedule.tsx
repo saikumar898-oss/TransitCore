@@ -1,35 +1,61 @@
-import React from 'react';
-import { Card, DataTable, StatusBadge } from '../../components/data-display';
-import { DEMO_ROUTES, DEMO_VEHICLES } from '../../data/demoData';
-import type { DemoStop } from '../../types/domain';
+import React, { useEffect, useState } from 'react';
+import { Card, DataTable } from '../../components/data-display';
+import { Alert } from '../../components/feedback';
+import { isMockApiEnabled } from '../../services/apiClient';
+import { routeTripService, type RouteDTO, type RouteStopDTO } from '../../services/routeTripService';
 
 export const DriverRoutesSchedule: React.FC = () => {
-  const vehicle = DEMO_VEHICLES.find((v) => v.id === 'veh-07')!;
-  const route = DEMO_ROUTES.find((r) => r.id === vehicle.routeId)!;
+  const isMock = isMockApiEnabled();
+  const [route, setRoute] = useState<RouteDTO | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([routeTripService.listAssignments(), routeTripService.listRoutes()])
+      .then(([assignments, routes]) => {
+        if (!active) return;
+        const assignedRouteId = assignments[0]?.routeId;
+        const found = routes.find((r) => r.routeId === assignedRouteId) ?? routes[0] ?? null;
+        setRoute(found);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Unable to load assigned route.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <Card
-      title={`Assigned Route: ${route.code} — ${route.name}`}
-      subtitle={`${route.origin} to ${route.destination} • ${route.distanceKm} km`}
-      flush
+      title={
+        route
+          ? `Assigned Route: ${route.code} — ${route.name}${isMock ? ' (Demo)' : ''}`
+          : 'Assigned Route'
+      }
+      subtitle={route ? `${route.origin} to ${route.destination} • ${route.distanceKm} km` : 'Route schedule'}
+      flush={!error}
     >
-      <DataTable<DemoStop>
-        data={route.stops}
+      {error && (
+        <div style={{ padding: 'var(--space-4)' }}>
+          <Alert variant="danger">{error}</Alert>
+        </div>
+      )}
+      <DataTable<RouteStopDTO>
+        data={route?.stops ?? []}
         rowKey={(s) => s.id}
+        isLoading={loading}
+        emptyTitle="No assigned route found"
         columns={[
+          { key: 'order', header: '#', render: (s) => s.order, width: '60px' },
           { key: 'name', header: 'Stop Name', render: (s) => <span style={{ fontWeight: 500 }}>{s.name}</span> },
-          { key: 'sched', header: 'Scheduled Time', render: (s) => s.scheduledTime },
-          { key: 'est', header: 'Estimated Time', render: (s) => s.estimatedTime },
-          {
-            key: 'status',
-            header: 'Trip Progress',
-            render: (s) => (
-              <StatusBadge
-                label={s.status === 'completed' ? 'Passed' : s.status === 'next' ? 'Next' : 'Upcoming'}
-                tone={s.status === 'completed' ? 'success' : s.status === 'next' ? 'info' : 'neutral'}
-              />
-            ),
-          },
+          { key: 'dist', header: 'Distance', render: (s) => `${s.distanceKmFromStart} km` },
+          { key: 'offset', header: 'Schedule Offset', render: (s) => `+${s.scheduledArrivalOffsetMin} min` },
         ]}
       />
     </Card>

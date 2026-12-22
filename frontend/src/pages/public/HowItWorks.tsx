@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Container } from '../../components/common';
 import { DualGPSBadge, ProgressBar, StatusBadge } from '../../components/data-display';
@@ -125,13 +124,13 @@ export const HowItWorks: React.FC = () => {
       <section className="tc-pub-hero" style={{ padding: '48px 0' }}>
         <Container>
           <div style={{ maxWidth: '700px' }}>
-            <div className="tc-pub-eyebrow">Connected Transportation Lifecycle</div>
+            <div className="tc-pub-eyebrow">How it works</div>
             <h1 className="tc-pub-hero-title" style={{ fontSize: 'clamp(1.875rem, 3vw, 2.5rem)' }}>
-              From morning assignment to verified arrival.
+              A trip, from assignment to the attendance report.
             </h1>
             <p className="tc-body-text" style={{ color: 'var(--color-text-secondary)' }}>
-              Select any stage in the eight-step operational timeline below to inspect the
-              responsible stakeholder, action, workflow, and corresponding system preview.
+              Every campus shift follows the same sequence. Select a stage to see who is
+              responsible and what the transport office records.
             </p>
           </div>
         </Container>
@@ -228,11 +227,8 @@ export const HowItWorks: React.FC = () => {
               >
                 <span className="tc-supporting-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   <CheckCircle2 size={14} color="var(--color-status-success)" />
-                  <span>Demonstration Preview</span>
+                  <span>Recorded on the trip</span>
                 </span>
-                <Link to="/login" style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--color-primary-navy)' }}>
-                  Test in Portal →
-                </Link>
               </div>
             </div>
           </div>

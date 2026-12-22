@@ -6,6 +6,7 @@
 @import './portal.css';
 @import './public.css';
 @import './dashboards.css';
+@import './cards.css';
 
 *,
 *::before,

@@ -10,6 +10,9 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "firebase": "^13.5.1",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.94.0",
     "react": "^19.0.0",
@@ -17,6 +20,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",

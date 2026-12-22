@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatedCard } from '../visuals';
 import { cn } from '../../utils/cn';
 
 export interface CardProps {
@@ -7,6 +8,7 @@ export interface CardProps {
   action?: React.ReactNode;
   flush?: boolean;
   className?: string;
+  delay?: number;
   children: React.ReactNode;
 }
 
@@ -16,10 +18,18 @@ export const Card: React.FC<CardProps> = ({
   action,
   flush = false,
   className,
+  delay = 0,
   children,
 }) => {
   return (
-    <section className={cn('tc-card', flush && 'tc-card--flush', className)}>
+    <AnimatedCard
+      as="section"
+      spotlight
+      padded={false}
+      delay={delay}
+      contentClassName="tc-card__inner"
+      className={cn('tc-card', flush && 'tc-card--flush', className)}
+    >
       {(title || subtitle || action) && (
         <div
           className="tc-card__header"
@@ -33,6 +43,6 @@ export const Card: React.FC<CardProps> = ({
         </div>
       )}
       {children}
-    </section>
+    </AnimatedCard>
   );
 };

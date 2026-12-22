@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "liveGps": {
+      "$vehicleId": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}

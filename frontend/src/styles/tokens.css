@@ -1,32 +1,32 @@
 :root {
   /* Brand Colors */
-  --color-primary-navy: #143B70;
-  --color-primary-hover: #102E58;
+  --color-primary-navy: #15365C;
+  --color-primary-hover: #102C50;
   --color-midnight-indigo: #262650;
   --color-golden-amber: #D97706;
 
   /* Surface Colors */
   --color-white: #FFFFFF;
-  --color-dashboard-bg: #F4F6FA;
+  --color-dashboard-bg: #F2F5FA;
   --color-soft-blue: #EBF4FD;
   --color-soft-mint: #E8FAF3;
   --color-soft-amber: #FFF9E5;
   --color-soft-rose: #FDF0F0;
 
   /* Typography Colors */
-  --color-text-primary: #1E293B;
+  --color-text-primary: #142338;
   --color-text-secondary: #64748B;
   --color-text-muted: #94A3B8;
 
   /* Status Colors */
   --color-status-info: #2563EB;
-  --color-status-success: #059669;
+  --color-status-success: #16836A;
   --color-status-warning: #D97706;
   --color-status-danger: #DC2626;
   --color-status-warning-text: #92400E;
 
   /* Border Colors */
-  --color-border-default: #E2E8F0;
+  --color-border-default: #DFE6EF;
   --color-border-subtle: #F1F5F9;
 
   /* Typography */
@@ -47,27 +47,32 @@
   /* Layout Dimensions */
   --max-content-width: 1280px;
   --dashboard-padding: 32px;
-  --sidebar-expanded-width: 232px;
-  --sidebar-collapsed-width: 68px;
-  --dashboard-header-height: 64px;
+  --sidebar-expanded-width: 252px;
+  --sidebar-collapsed-width: 72px;
+  --sidebar-radius: 24px;
+  --dashboard-header-height: 60px;
   --public-navbar-height: 80px;
   --card-padding: 20px;
 
   /* Border Radii */
   --radius-control: 8px;
-  --radius-md: 8px;
-  --radius-card: 10px;
+  --radius-md: 10px;
+  --radius-card: 14px;
+  --radius-inline-card: 12px;
   --radius-lg: 16px;
 
   /* Minimal Shadows */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 4px 10px rgba(15, 23, 42, 0.05), 0 14px 28px -14px rgba(20, 59, 112, 0.22);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-card: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --card-hover-lift: -3px;
 
   /* Z-index layers */
   --z-sticky: 20;

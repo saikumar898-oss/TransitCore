@@ -42,7 +42,7 @@ export function DataTable<T>({
 
   return (
     <div className="tc-table-wrap">
-      <table className="tc-table">
+      <table className="tc-table tc-animated-table">
         <thead>
           <tr>
             {columns.map((col) => (

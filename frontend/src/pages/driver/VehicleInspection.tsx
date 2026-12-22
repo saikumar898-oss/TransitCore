@@ -35,14 +35,12 @@ export const VehicleInspection: React.FC = () => {
           {bus07Inspection.map((item) => (
             <div
               key={item.id}
+              className="tc-inline-card tc-inline-card--compact"
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 'var(--space-4)',
-                padding: '12px',
-                border: '1px solid var(--color-border-default)',
-                borderRadius: 'var(--radius-control)',
                 flexWrap: 'wrap',
               }}
             >

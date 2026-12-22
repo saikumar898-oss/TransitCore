@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatedProgress } from '../visuals/AnimatedProgress';
 import type { ToneVariant } from '../../types/ui';
 
 export interface ProgressBarProps {
@@ -43,9 +44,10 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         aria-valuemax={100}
         aria-label={label ?? 'Progress'}
       >
-        <div
+        <AnimatedProgress
           className="tc-progress__fill"
-          style={{ width: `${percentage}%`, backgroundColor: TONE_COLOR[tone] }}
+          value={percentage}
+          style={{ backgroundColor: TONE_COLOR[tone] }}
         />
       </div>
     </div>

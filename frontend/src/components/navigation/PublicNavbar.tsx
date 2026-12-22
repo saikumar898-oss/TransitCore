@@ -96,7 +96,7 @@ export const PublicNavbar: React.FC = () => {
             rightIcon={<ArrowUpRight size={16} />}
             onClick={() => navigate(LOGIN_PORTAL_ROUTE)}
           >
-            Login Portal
+            Login
           </Button>
         </div>
 

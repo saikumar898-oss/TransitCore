@@ -2,6 +2,7 @@ export * from './Card';
 export * from './StatCard';
 export * from './StatusBadge';
 export * from './DualGPSBadge';
+export * from './LiveBusMap';
 export * from './ProgressBar';
 export * from './DataTable';
 export * from './Pagination';

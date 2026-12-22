@@ -1,75 +1,101 @@
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { getFirebaseClientAuth, isFirebaseConfigured } from '../config/firebase';
 import { apiClient, ApiError, isMockApiEnabled } from './apiClient';
 import { API_ENDPOINTS } from './endpoints';
-import type { AuthUser } from '../types/auth';
+import type { AuthUser, UserRole } from '../types/auth';
 
-export interface SignInPayload {
+interface BackendUserPayload {
+  uid: string;
   institutionalId: string;
-  password: string;
+  authEmail?: string;
+  email?: string;
+  displayName: string;
+  role: UserRole;
+  status?: 'active' | 'inactive';
+  passengerCategory?: 'student' | 'faculty';
+  department?: string;
+  phone?: string;
+  assignedVehicleId?: string;
 }
 
-export interface SessionResponse {
+interface BackendAuthMeEnvelope {
+  status: 'success';
+  data: {
+    user: BackendUserPayload;
+    portalRedirect: string;
+  };
+}
+
+export interface VerifiedSession {
   user: AuthUser;
+  portalRedirect: string;
 }
 
 export interface PasswordResetRequestPayload {
   email: string;
 }
 
-export interface PasswordResetConfirmPayload {
-  token: string;
-  newPassword: string;
+function normalizeAuthUser(raw: BackendUserPayload): AuthUser {
+  const resolvedEmail = raw.authEmail ?? raw.email ?? '';
+  return {
+    uid: raw.uid,
+    institutionalId: raw.institutionalId,
+    email: resolvedEmail,
+    authEmail: raw.authEmail,
+    displayName: raw.displayName,
+    role: raw.role,
+    status: raw.status,
+    passengerCategory: raw.passengerCategory,
+    department: raw.department,
+    phone: raw.phone,
+    assignedVehicleId: raw.assignedVehicleId,
+  };
 }
 
 /**
- * Authentication API service contract.
- * Does not persist credentials or fabricate authentication in mock mode.
+ * Authentication API service aligned with backend/docs/API_CONTRACT.md.
  */
 export const authService = {
-  async createSession(payload: SignInPayload): Promise<SessionResponse> {
-    if (isMockApiEnabled()) {
-      throw new ApiError(
-        'Firebase Authentication is not connected yet. No credentials were transmitted or stored.',
-        501,
-        'AUTH_NOT_CONFIGURED'
-      );
-    }
-    return apiClient.post<SessionResponse>(API_ENDPOINTS.auth.session, payload, { skipAuth: true });
-  },
-
-  async getCurrentUser(): Promise<AuthUser | null> {
+  /**
+   * Calls GET /api/auth/me with the Firebase ID token to retrieve the
+   * backend-verified institutional profile and authoritative portal redirect.
+   */
+  async getCurrentUser(explicitToken?: string): Promise<VerifiedSession | null> {
     if (isMockApiEnabled()) {
       return null;
     }
-    const response = await apiClient.get<SessionResponse>(API_ENDPOINTS.auth.me);
-    return response.user;
-  },
 
-  async signOut(): Promise<void> {
-    if (isMockApiEnabled()) {
-      return;
+    const response = await apiClient.get<BackendAuthMeEnvelope>(
+      API_ENDPOINTS.auth.me,
+      explicitToken
+        ? {
+            skipAuth: true,
+            headers: {
+              Authorization: `Bearer ${explicitToken}`,
+            },
+          }
+        : undefined
+    );
+
+    if (!response?.data?.user || !response?.data?.portalRedirect) {
+      throw new ApiError('Unexpected authentication response from server.', 502, 'INVALID_AUTH_RESPONSE');
     }
-    await apiClient.post<void>(API_ENDPOINTS.auth.logout);
+
+    return {
+      user: normalizeAuthUser(response.data.user),
+      portalRedirect: response.data.portalRedirect,
+    };
   },
 
   async requestPasswordReset(payload: PasswordResetRequestPayload): Promise<void> {
-    if (isMockApiEnabled()) {
+    if (isMockApiEnabled() || !isFirebaseConfigured()) {
       throw new ApiError(
-        'Password reset email delivery is not connected yet. No email was sent.',
+        'Password reset requires live Firebase Authentication configuration.',
         501,
         'AUTH_NOT_CONFIGURED'
       );
     }
-    await apiClient.post<void>(API_ENDPOINTS.auth.forgotPassword, payload, { skipAuth: true });
-  },
-
-  async confirmPasswordReset(payload: PasswordResetConfirmPayload): Promise<void> {
-    if (isMockApiEnabled()) {
-      throw new ApiError(
-        'Backend password reset verification is pending Firebase Auth integration.',
-        501,
-        'AUTH_NOT_CONFIGURED'
-      );
-    }
-    await apiClient.post<void>(API_ENDPOINTS.auth.resetPassword, payload, { skipAuth: true });
+    const auth = getFirebaseClientAuth();
+    await sendPasswordResetEmail(auth, payload.email.trim());
   },
 };

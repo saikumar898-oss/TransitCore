@@ -1,10 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import campusBoardingSvg from '../../assets/campus-boarding.svg';
 import campusBusHeroSvg from '../../assets/campus-bus-hero.svg';
 import { Container } from '../../components/common';
-import { Button } from '../../components/ui';
 
 const PROBLEM_SOLUTION_PAIRS = [
   {
@@ -52,21 +50,15 @@ export const About: React.FC = () => {
         <Container>
           <div className="tc-pub-split">
             <div>
-              <div className="tc-pub-eyebrow">Why TransitCore Exists</div>
+              <div className="tc-pub-eyebrow">About TransitCore</div>
               <h1 className="tc-pub-hero-title" style={{ fontSize: 'clamp(1.875rem, 3vw, 2.5rem)' }}>
-                Replacing fragmented campus bus routines with accountable operations.
+                Campus transport on one operational record.
               </h1>
-              <p className="tc-body-text" style={{ color: 'var(--color-text-secondary)', marginBottom: '24px' }}>
-                College transportation teams coordinate dozens of daily routes, hundreds of student
-                and faculty commuters, and strict morning arrival windows—often relying on phone
-                calls, paper logs, and unverified location guesses. TransitCore brings every
-                stakeholder onto a single institutional workflow.
+              <p className="tc-body-text" style={{ color: 'var(--color-text-secondary)', marginBottom: '0' }}>
+                Morning routes, boarding, and breakdowns used to move through phone calls and paper
+                registers. TransitCore gives the transport office, drivers, bus incharges, and
+                passengers the same trip — from assignment until the bus reaches AITAM Campus.
               </p>
-              <Link to="/how-it-works">
-                <Button variant="primary" rightIcon={<ArrowRight size={16} />}>
-                  See the Daily Lifecycle
-                </Button>
-              </Link>
             </div>
 
             <div className="tc-pub-media-frame">

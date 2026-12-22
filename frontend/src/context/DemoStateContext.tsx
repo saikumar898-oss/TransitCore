@@ -45,7 +45,7 @@ interface DemoStateContextValue {
     passengerId: string,
     passengerName: string,
     passengerType: 'student' | 'faculty',
-    method: 'qr_preview' | 'manual',
+    method: 'qr_scan' | 'qr_preview' | 'manual',
     reason?: string
   ) => { ok: boolean; message: string };
   syncPendingOfflineRecords: () => number;
@@ -119,7 +119,7 @@ export const DemoStateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     passengerId: string,
     passengerName: string,
     passengerType: 'student' | 'faculty',
-    method: 'qr_preview' | 'manual',
+    method: 'qr_scan' | 'qr_preview' | 'manual',
     reason?: string
   ): { ok: boolean; message: string } => {
     const trip = trips.find((t) => t.id === 'trip-07-am');

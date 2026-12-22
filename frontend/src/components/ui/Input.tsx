@@ -6,10 +6,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   hint?: string;
   error?: string;
   leftIcon?: React.ReactNode;
+  floatLabel?: boolean;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, hint, error, leftIcon, required, id, className, ...rest }, ref) => {
+  ({ label, hint, error, leftIcon, floatLabel = false, required, id, className, placeholder, ...rest }, ref) => {
     const generatedId = useId();
     const inputId = id ?? generatedId;
     const errorId = `${inputId}-error`;

@@ -71,14 +71,7 @@ export const IncidentDelayReporting: React.FC = () => {
       <Card title="Bus 07 Incident Log">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {bus07Incidents.map((inc) => (
-            <div
-              key={inc.id}
-              style={{
-                padding: '12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--color-border-default)',
-              }}
-            >
+            <div key={inc.id} className="tc-inline-card tc-inline-card--compact">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontWeight: 600 }}>{inc.title}</span>
                 <StatusBadge

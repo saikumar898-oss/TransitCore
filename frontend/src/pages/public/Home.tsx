@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { TransitInteractiveHero } from '../../components/public/TransitInteractiveHero';
 import {
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   RefreshCw,
@@ -11,7 +12,12 @@ import { Container } from '../../components/common';
 import { DualGPSBadge, ProgressBar, StatusBadge } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
 import { Button, Input, Select, Textarea } from '../../components/ui';
-import { TransitConnectivityDiagram } from '../../components/visuals';
+import {
+  AnimatedCounter,
+  ScrollStageContainer,
+  SpotlightCard,
+  TransitConnectivityDiagram,
+} from '../../components/visuals';
 import type { GPSTrackingState } from '../../types/domain';
 
 const GPS_PREVIEW: Record<
@@ -50,7 +56,7 @@ const WORKFLOW_STAGES = [
     label: 'Daily Bus Assignment',
     role: 'Transport Admin',
     action: 'Assigns vehicle, driver, bus incharge, and route for morning and evening shifts.',
-    detail: 'Establishes the daily operational record linking Bus 07 to Route R-04 and onboard staff.',
+    detail: 'Establishes the daily operational record linking Bus 07 to Route R004 (Srikakulam to AITAM).',
   },
   {
     id: 'inspection',
@@ -98,7 +104,7 @@ const WORKFLOW_STAGES = [
     id: 'arrival',
     label: 'Campus Arrival',
     role: 'Driver & Bus Incharge',
-    action: 'Closes the active trip safely upon arrival at the campus terminal.',
+    action: 'Closes the active trip safely upon arrival at AITAM Campus, K. Kotturu.',
     detail: 'Finalizes trip timestamps and releases the vehicle for its next scheduled shift.',
   },
   {
@@ -110,10 +116,17 @@ const WORKFLOW_STAGES = [
   },
 ];
 
+const CAMPUS_ROLES = [
+  ['Students and faculty', 'See the assigned bus, the next stop, and remaining seats before leaving for pickup.'],
+  ['Drivers', 'Complete the pre-trip inspection, start the shift, and report a fault from the road.'],
+  ['Bus incharges', 'Record boarding from the institutional ID and keep attendance current through offline stops.'],
+  ['Transport office', 'Compare both location signals and approve a screened replacement when a bus is withdrawn.'],
+];
+
 const SUPPORT_FAQS = [
   {
     q: 'How do students and staff obtain login credentials?',
-    a: 'TransitCore is a closed institutional platform. Transport Admins provision accounts from verified institutional records and issue initial credentials securely.',
+    a: 'TransitCore is a closed institutional platform. Transport Admins provision accounts from verified AITAM institutional records and issue initial credentials securely.',
   },
   {
     q: 'Do students need a smartphone for boarding attendance?',
@@ -127,12 +140,17 @@ const SUPPORT_FAQS = [
 
 export const Home: React.FC = () => {
   const location = useLocation();
+  const [routeDelayed, setRouteDelayed] = useState(false);
 
   // Interactive Feature States
+  const [featureGroup, setFeatureGroup] = useState('All');
+  const [activeRole, setActiveRole] = useState(0);
   const [gpsMode, setGpsMode] = useState<GPSTrackingState>('dual_consistent');
   const [qrScanned, setQrScanned] = useState(false);
-  const [brakesReady, setBrakesReady] = useState(true);
+  const [studentOccupied, setStudentOccupied] = useState(44);
+  const [facultyOccupied, setFacultyOccupied] = useState(6);
   const [offlinePending, setOfflinePending] = useState(2);
+  const [brakesReady, setBrakesReady] = useState(true);
   const [recoveryApproved, setRecoveryApproved] = useState(false);
   const [activeStageIdx, setActiveStageIdx] = useState(0);
 
@@ -141,7 +159,11 @@ export const Home: React.FC = () => {
   const [contactEmail, setContactEmail] = useState('');
   const [contactCategory, setContactCategory] = useState('route');
   const [contactMessage, setContactMessage] = useState('');
-  const [contactErrors, setContactErrors] = useState<{ name?: string; email?: string; message?: string }>({});
+  const [contactErrors, setContactErrors] = useState<{
+    name?: string;
+    email?: string;
+    message?: string;
+  }>({});
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -150,18 +172,18 @@ export const Home: React.FC = () => {
     const id = location.hash.replace('#', '');
     const target = document.getElementById(id);
     if (!target) return;
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const top = target.getBoundingClientRect().top + window.scrollY - 80;
-    window.scrollTo({ top: Math.max(0, top), behavior: prefersReduced ? 'auto' : 'smooth' });
+    window.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
   }, [location.hash]);
 
-  const scrollToHowItWorks = () => {
-    const target = document.getElementById('how-it-works');
+  const scrollToFeatures = () => {
+    const target = document.getElementById('features');
     if (!target) return;
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({
       top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - 80),
-      behavior: prefersReduced ? 'auto' : 'smooth',
+      behavior: reduced ? 'auto' : 'smooth',
     });
   };
 
@@ -188,331 +210,392 @@ export const Home: React.FC = () => {
 
   return (
     <div>
-      {/* 1. HOME HERO SECTION */}
-      <section id="home" className="tc-pub-hero">
-        <Container>
-          <div className="tc-pub-hero-grid">
-            <div>
-              <h1 className="tc-pub-hero-title">Every journey. Connected.</h1>
-              <p className="tc-pub-hero-sub">
-                Smarter campus transport, verified boarding and reliable fleet coordination.
-              </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                <Link to="/login">
-                  <Button variant="primary" size="lg" rightIcon={<ArrowRight size={16} />}>
-                    Access Portal
-                  </Button>
-                </Link>
-                <Button variant="secondary" size="lg" onClick={scrollToHowItWorks}>
-                  How It Works
-                </Button>
-              </div>
-            </div>
-
-            <TransitConnectivityDiagram />
-          </div>
-        </Container>
-      </section>
+      <TransitInteractiveHero onExperienceClick={scrollToFeatures} />
 
       {/* 2. ABOUT SECTION */}
       <section id="about" className="tc-pub-section">
         <Container>
-          <div className="tc-pub-split" style={{ alignItems: 'start' }}>
+          <div className="guide-about">
             <div>
-              <div className="tc-pub-eyebrow">About TransitCore</div>
-              <h2 className="tc-section-heading" style={{ marginBottom: '12px' }}>
-                Coordinated campus transit built for institutional accountability
-              </h2>
-              <p className="tc-body-text" style={{ color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
-                Daily college bus operations face recurring coordination gaps: manual boarding
-                registers, fragmented location updates, unverified vehicle readiness, road
-                disruptions, and connectivity dead zones along campus corridors.
-              </p>
-              <p className="tc-body-text" style={{ color: 'var(--color-text-secondary)' }}>
-                TransitCore connects passengers, drivers, bus incharges, and transport
-                administrators on one shared operational workflow—replacing informal phone calls
-                with verifiable records.
-              </p>
-            </div>
-
-            <div className="tc-pub-panel">
-              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-primary-navy)', marginBottom: '12px' }}>
-                Connected Stakeholder Model
+              <div className="guide-index">01 / About</div>
+              <h2 className="guide-title">One trip.<br/>Four responsibilities.</h2>
+              <p className="guide-lede">The driver’s location, the incharge’s boarding register, and the passenger’s arrival estimate belong to the same journey. TransitCore keeps that record together from dispatch until the bus reaches AITAM Campus.</p>
+              <div className="guide-roles" aria-label="Explore campus roles">
+                {CAMPUS_ROLES.map(([role, detail], index) => <div key={role}>
+                  <button aria-expanded={index === activeRole} onClick={() => setActiveRole(index === activeRole ? -1 : index)}>
+                    <span>{role}</span>{index === activeRole ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {index === activeRole && (
+                      <motion.p
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22 }}
+                      >
+                        {detail}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>)}
               </div>
-              {[
-                {
-                  role: 'Students & Faculty',
-                  detail: 'View assigned bus, pickup ETA, Dual GPS status, seat availability, and boarding history.',
-                },
-                {
-                  role: 'Drivers',
-                  detail: 'Complete stationary pre-trip safety checklists, manage trips, and report vehicle issues.',
-                },
-                {
-                  role: 'Bus Incharges',
-                  detail: 'Verify QR boarding, enforce separate student/faculty seat quotas, and queue offline records.',
-                },
-                {
-                  role: 'Transport Administrators',
-                  detail: 'Monitor fleet readiness, audit Dual GPS discrepancies, approve recovery buses, and export reports.',
-                },
-              ].map((item) => (
-                <div key={item.role} className="tc-pub-list-row">
-                  <div style={{ minWidth: '170px', fontWeight: 600, fontSize: '13.5px' }}>{item.role}</div>
-                  <div className="tc-supporting-text" style={{ flex: 1 }}>{item.detail}</div>
-                </div>
-              ))}
             </div>
+            <figure className="guide-figure">
+              <div className="guide-index">Location path</div>
+              <TransitConnectivityDiagram />
+              <figcaption>Driver and bus incharge devices feed one verified location record.</figcaption>
+            </figure>
           </div>
         </Container>
       </section>
 
-      {/* 3. FEATURES SECTION */}
+      {/* 3. PROGRESSIVE 3D SCROLL SEQUENCE OF 6 INTERACTIVE SPOTLIGHT FEATURE CARDS */}
       <section id="features" className="tc-pub-section tc-pub-section--white">
         <Container>
-          <div style={{ maxWidth: '680px', marginBottom: '40px' }}>
-            <div className="tc-pub-eyebrow">Platform Capabilities</div>
-            <h2 className="tc-section-heading" style={{ marginBottom: '8px' }}>
-              Operational modules designed for real fleet constraints
-            </h2>
-            <p className="tc-supporting-text">
-              Interactive previews below demonstrate frontend behavior with synthetic data. Backend
-              Firebase services, hardware GPS, camera QR scanning, and IndexedDB sync are pending
-              integration.
-            </p>
+          <div className="guide-index">02 / Capabilities</div>
+          <div className="guide-lab-head">
+            <div><h2 className="guide-title">What the platform records.</h2>
+            <p className="guide-lede">Location checks, boarding, seat limits, and replacement dispatch. The examples below use campus route data so each control is clear before sign-in.</p></div>
+            <div className="guide-filter" role="group" aria-label="Filter feature demos">
+              {['All', 'Verify', 'Predict', 'Recover'].map(group => <button key={group} aria-pressed={featureGroup === group} onClick={() => setFeatureGroup(group)}>{group}</button>)}
+            </div>
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
-            {/* Feature 1: Dual-source GPS verification */}
-            <div className="tc-pub-split">
-              <div>
-                <h3 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '8px' }}>
-                  1. Dual-source GPS verification
+          <ScrollStageContainer>
+          <div className="tc-feature-sequence-grid" data-filter={featureGroup}>
+            {/* Card 1: Dual GPS Verification */}
+            <SpotlightCard className="lab-verify" delay={0}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Dual GPS Verification
                 </h3>
-                <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
-                  Compares independent Driver and Bus Incharge streams across four states: Verified,
-                  Single-Source, Mismatch, and Offline. When both devices are offline, the last
-                  known stop and timestamp are shown instead of claiming live tracking.
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {(Object.keys(GPS_PREVIEW) as GPSTrackingState[]).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setGpsMode(mode)}
-                      className={`tc-pub-stage-btn ${gpsMode === mode ? 'tc-pub-stage-btn--active' : ''}`}
-                    >
-                      {GPS_PREVIEW[mode].label}
-                    </button>
-                  ))}
-                </div>
+                <DualGPSBadge state={gpsMode} />
               </div>
-              <div className="tc-pub-panel">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ fontWeight: 600, fontSize: '14px' }}>GPS Comparison (Simulated)</span>
-                  <DualGPSBadge state={gpsMode} />
-                </div>
-                <div className="tc-pub-list-row">
-                  <span className="tc-supporting-text">Driver</span>
-                  <span style={{ fontSize: '13px', fontWeight: 500 }}>{activeGps.driver}</span>
-                </div>
-                <div className="tc-pub-list-row">
-                  <span className="tc-supporting-text">Incharge</span>
-                  <span style={{ fontSize: '13px', fontWeight: 500 }}>{activeGps.incharge}</span>
-                </div>
-                <p className="tc-supporting-text" style={{ marginTop: '10px' }}>{activeGps.summary}</p>
-              </div>
-            </div>
-
-            {/* Feature 2 & 3: QR Boarding + Separate Seat Capacity */}
-            <div className="tc-pub-split tc-pub-split--reverse">
-              <div>
-                <h3 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '8px' }}>
-                  2. QR boarding &amp; 3. Separate seat capacity management
-                </h3>
-                <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
-                  Students present institutional ID QR codes (with audited manual fallback) while
-                  duplicate boarding is blocked. Bus 07 enforces 60 student seats and 10 faculty
-                  seats (including the bus incharge) independently.
-                </p>
-                <Button size="sm" variant="secondary" onClick={() => setQrScanned((v) => !v)}>
-                  {qrScanned ? 'Reset Demo Boarding' : 'Simulate QR Boarding (Aarav Sharma)'}
-                </Button>
-              </div>
-              <div className="tc-pub-panel">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ fontWeight: 600, fontSize: '14px' }}>Bus 07 Capacity &amp; Scan (Simulated)</span>
-                  <StatusBadge
-                    label={qrScanned ? 'Boarded (Duplicate Guard Active)' : 'Awaiting Scan'}
-                    tone={qrScanned ? 'success' : 'info'}
-                  />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <ProgressBar
-                    label={`Student Seats (${qrScanned ? 45 : 44} / 60)`}
-                    value={qrScanned ? 45 : 44}
-                    max={60}
-                    tone="info"
-                  />
-                  <ProgressBar
-                    label="Faculty Seats incl. Incharge (6 / 10)"
-                    value={6}
-                    max={10}
-                    tone="success"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Feature 4 & 5: Offline Queue + Vehicle Inspection Gate */}
-            <div className="tc-pub-split">
-              <div>
-                <h3 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '8px' }}>
-                  4. Offline attendance queue &amp; 5. Pre-trip inspection gate
-                </h3>
-                <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
-                  Pending boarding records queue locally when connectivity drops (IndexedDB pending
-                  integration). Mandatory pre-trip checks block trip start if critical issues exist.
-                </p>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    leftIcon={<RefreshCw size={14} />}
-                    onClick={() => setOfflinePending((n) => (n === 0 ? 2 : 0))}
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Cross-checks Driver and Bus Incharge streams; surfaces last known position when
+                offline.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
+                {(Object.keys(GPS_PREVIEW) as GPSTrackingState[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setGpsMode(mode)}
+                    className={`tc-pub-stage-btn ${
+                      gpsMode === mode ? 'tc-pub-stage-btn--active' : ''
+                    }`}
+                    style={{ padding: '6px 10px', fontSize: '12.5px' }}
                   >
-                    {offlinePending > 0 ? `Simulate Sync (${offlinePending} pending)` : 'Queue 2 Offline Records'}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setBrakesReady((v) => !v)}>
-                    {brakesReady ? 'Simulate Brake Defect' : 'Resolve Brake Check'}
-                  </Button>
+                    {GPS_PREVIEW[mode].label}
+                  </button>
+                ))}
+              </div>
+              <div
+                style={{
+                  padding: '12px',
+                  backgroundColor: 'var(--color-dashboard-bg)',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                }}
+              >
+                <div>
+                  <strong>Driver:</strong> {activeGps.driver}
+                </div>
+                <div style={{ marginTop: '4px' }}>
+                  <strong>Incharge:</strong> {activeGps.incharge}
+                </div>
+                <div className="tc-supporting-text" style={{ marginTop: '6px' }}>
+                  {activeGps.summary}
                 </div>
               </div>
-              <div className="tc-pub-panel">
-                <div className="tc-pub-list-row">
-                  <span style={{ fontSize: '13.5px', fontWeight: 500 }}>Offline Queue Status (Demo)</span>
-                  <StatusBadge
-                    label={offlinePending > 0 ? `${offlinePending} Pending Sync` : 'Synced'}
-                    tone={offlinePending > 0 ? 'warning' : 'success'}
-                  />
-                </div>
-                <div className="tc-pub-list-row">
-                  <span style={{ fontSize: '13.5px', fontWeight: 500 }}>Pre-Trip Brake Inspection</span>
-                  <StatusBadge
-                    label={brakesReady ? 'Pass — Trip Allowed' : 'Critical — Dispatch Blocked'}
-                    tone={brakesReady ? 'success' : 'danger'}
-                  />
-                </div>
-              </div>
-            </div>
+            </SpotlightCard>
 
-            {/* Feature 6 & 7: Route Disruption + Breakdown Recovery */}
-            <div className="tc-pub-split tc-pub-split--reverse">
-              <div>
-                <h3 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '8px' }}>
-                  6. Route disruption management &amp; 7. Breakdown recovery
+            {/* Card 2: Smart QR Boarding */}
+            <SpotlightCard className="lab-verify" delay={0.05}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Smart QR Boarding
                 </h3>
-                <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
-                  Drivers and incharges report traffic delays, road construction, or breakdowns to
-                  the admin queue. Deterministic rules screen standby vehicles by readiness and
-                  capacity before Transport Admin approval.
-                </p>
-                <Button
-                  size="sm"
-                  variant={recoveryApproved ? 'secondary' : 'primary'}
-                  onClick={() => setRecoveryApproved((v) => !v)}
-                >
-                  {recoveryApproved ? 'Reset Recovery Preview' : 'Preview Admin Dispatch Approval'}
-                </Button>
+                <StatusBadge
+                  label={qrScanned ? 'Boarded' : 'Ready to scan'}
+                  tone={qrScanned ? 'success' : 'info'}
+                />
               </div>
-              <div className="tc-pub-panel">
-                <div className="tc-pub-list-row">
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Bus 14 Standby Screening</div>
-                    <div className="tc-supporting-text">70 seats • Readiness confirmed • Capacity fit</div>
-                  </div>
-                  <StatusBadge
-                    label={recoveryApproved ? 'Approved (Demo)' : 'Awaiting Approval'}
-                    tone={recoveryApproved ? 'success' : 'warning'}
-                  />
-                </div>
-                <div className="tc-pub-list-row">
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '13.5px' }}>Bus 19 Screening</div>
-                    <div className="tc-supporting-text">Excluded: open critical brake maintenance</div>
-                  </div>
-                  <StatusBadge label="Blocked" tone="danger" />
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Institutional ID QR verification with manual fallback and duplicate scan prevention.
+              </p>
+              <div
+                style={{
+                  padding: '12px',
+                  backgroundColor: 'var(--color-dashboard-bg)',
+                  borderRadius: '8px',
+                  marginBottom: '14px',
+                  fontSize: '13px',
+                }}
+              >
+                <div style={{ fontWeight: 600 }}>Sai Kiran Reddy (STU001 • CSE)</div>
+                <div className="tc-supporting-text">
+                  Token: AITAM-TC-STU001 • Stop: Narasannapeta (R004)
                 </div>
               </div>
-            </div>
-          </div>
-        </Container>
-      </section>
+              <Button size="sm" variant="primary" onClick={() => setQrScanned((v) => !v)}>
+                {qrScanned ? 'Clear boarding' : 'Record boarding'}
+              </Button>
+            </SpotlightCard>
 
-      {/* 4. HOW IT WORKS SECTION (9-Stage Connected Workflow) */}
-      <section id="how-it-works" className="tc-pub-section">
-        <Container>
-          <div style={{ maxWidth: '700px', marginBottom: '28px' }}>
-            <div className="tc-pub-eyebrow">Daily Transportation Lifecycle</div>
-            <h2 className="tc-section-heading" style={{ marginBottom: '8px' }}>
-              Nine connected stages from assignment to reporting
-            </h2>
-            <p className="tc-supporting-text">
-              Select any stage along the connected workflow to inspect the responsible role and
-              operational action.
-            </p>
-          </div>
-
-          <div className="tc-pub-timeline-rail" role="tablist" aria-label="Transportation workflow stages">
-            {WORKFLOW_STAGES.map((stage, idx) => {
-              const isActive = idx === activeStageIdx;
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveStageIdx(idx)}
-                  className={`tc-pub-stage-btn ${isActive ? 'tc-pub-stage-btn--active' : ''}`}
-                >
-                  {stage.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="tc-pub-panel">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-              <div style={{ maxWidth: '680px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-primary-navy)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Responsible Role: {activeStage.role}
-                </div>
-                <h3 className="tc-section-heading" style={{ marginTop: '4px', marginBottom: '8px' }}>
-                  {activeStage.label}
+            {/* Card 3: Student and Faculty Seat Capacity */}
+            <SpotlightCard className="lab-predict" delay={0.08}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Student and Faculty Seat Capacity
                 </h3>
-                <p className="tc-body-text" style={{ fontWeight: 500, marginBottom: '6px' }}>
-                  {activeStage.action}
-                </p>
-                <p className="tc-supporting-text">{activeStage.detail}</p>
+                <span className="tc-supporting-text tc-tabular">
+                  Bus 07 (<AnimatedCounter value={studentOccupied + facultyOccupied} /> / 70)
+                </span>
               </div>
-
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Separate student (60) and faculty (10, incl. incharge) quotas enforced
+                independently.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
+                <ProgressBar
+                  label={`Student Seats (${studentOccupied} / 60)`}
+                  value={studentOccupied}
+                  max={60}
+                  tone={studentOccupied >= 60 ? 'danger' : 'info'}
+                />
+                <ProgressBar
+                  label={`Faculty Seats incl. Incharge (${facultyOccupied} / 10)`}
+                  value={facultyOccupied}
+                  max={10}
+                  tone={facultyOccupied >= 10 ? 'danger' : 'success'}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={activeStageIdx === 0}
-                  onClick={() => setActiveStageIdx((i) => Math.max(0, i - 1))}
+                  onClick={() => setStudentOccupied((n) => Math.min(60, n + 4))}
                 >
-                  Previous
+                  +4 Students
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setFacultyOccupied((n) => Math.min(10, n + 1))}
+                >
+                  +1 Faculty
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setStudentOccupied(44);
+                    setFacultyOccupied(6);
+                  }}
+                >
+                  Reset
+                </Button>
+              </div>
+            </SpotlightCard>
+
+            {/* Card 4: Offline Attendance */}
+            <SpotlightCard className="lab-verify" delay={0.11}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Offline Attendance
+                </h3>
+                <StatusBadge
+                  label={offlinePending > 0 ? `${offlinePending} Pending Sync` : 'All Synced'}
+                  tone={offlinePending > 0 ? 'warning' : 'success'}
+                />
+              </div>
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Queues boarding records locally during corridor dead zones without duplicate
+                submissions.
+              </p>
+              <div
+                style={{
+                  padding: '12px',
+                  backgroundColor: 'var(--color-dashboard-bg)',
+                  borderRadius: '8px',
+                  marginBottom: '14px',
+                  fontSize: '13px',
+                }}
+              >
+                {offlinePending > 0
+                  ? `${offlinePending} attendance record(s) waiting to sync.`
+                  : 'Attendance records are synchronized.'}
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setOfflinePending((n) => n + 1)}
+                >
+                  Queue Record
                 </Button>
                 <Button
                   size="sm"
                   variant="primary"
-                  disabled={activeStageIdx === WORKFLOW_STAGES.length - 1}
-                  onClick={() => setActiveStageIdx((i) => Math.min(WORKFLOW_STAGES.length - 1, i + 1))}
+                  leftIcon={<RefreshCw size={14} />}
+                  onClick={() => setOfflinePending(0)}
                 >
-                  Next Stage
+                  Sync records
                 </Button>
+              </div>
+            </SpotlightCard>
+
+            {/* Card 5: Pre-Trip Safety Inspection */}
+            <SpotlightCard className="lab-verify" delay={0.14}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Pre-Trip Safety Inspection
+                </h3>
+                <StatusBadge
+                  label={brakesReady ? 'Trip Start Allowed' : 'Dispatch Blocked'}
+                  tone={brakesReady ? 'success' : 'danger'}
+                />
+              </div>
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Mandatory stationary driver checks gate trip start whenever critical issues exist.
+              </p>
+              <div style={{ marginBottom: '14px' }}>
+                <div className="tc-pub-list-row" style={{ padding: '8px 0' }}>
+                  <span style={{ fontSize: '13.5px' }}>Engine, tyres &amp; lights</span>
+                  <StatusBadge label="Pass" tone="success" />
+                </div>
+                <div className="tc-pub-list-row" style={{ padding: '8px 0' }}>
+                  <span style={{ fontSize: '13.5px' }}>Primary &amp; emergency brakes</span>
+                  <StatusBadge
+                    label={brakesReady ? 'Pass' : 'Critical'}
+                    tone={brakesReady ? 'success' : 'danger'}
+                  />
+                </div>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => setBrakesReady((v) => !v)}>
+                {brakesReady ? 'Mark a brake fault' : 'Mark brake check passed'}
+              </Button>
+            </SpotlightCard>
+
+            {/* Card 6: Intelligent Breakdown Recovery */}
+            <SpotlightCard className="lab-recover" delay={0.17}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '10px',
+                  gap: '8px',
+                }}
+              >
+                <h3 className="tc-card-heading" style={{ fontSize: '17px' }}>
+                  Intelligent Breakdown Recovery
+                </h3>
+                <StatusBadge
+                  label={recoveryApproved ? 'Replacement Approved' : 'Awaiting Approval'}
+                  tone={recoveryApproved ? 'success' : 'warning'}
+                />
+              </div>
+              <p className="tc-supporting-text" style={{ marginBottom: '14px' }}>
+                Deterministic readiness and capacity screening requiring Transport Admin dispatch
+                approval.
+              </p>
+              <div style={{ marginBottom: '14px' }}>
+                <div className="tc-pub-list-row" style={{ padding: '8px 0' }}>
+                  <span style={{ fontSize: '13px' }}>Bus 14 (70 seats, Ready)</span>
+                  <StatusBadge
+                    label={recoveryApproved ? 'Dispatched' : 'Eligible'}
+                    tone="success"
+                  />
+                </div>
+                <div className="tc-pub-list-row" style={{ padding: '8px 0' }}>
+                  <span style={{ fontSize: '13px' }}>Bus 19 (Critical brake maint.)</span>
+                  <StatusBadge label="Blocked" tone="danger" />
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant={recoveryApproved ? 'secondary' : 'primary'}
+                onClick={() => setRecoveryApproved((v) => !v)}
+              >
+                {recoveryApproved ? 'Clear dispatch' : 'Approve Bus 14'}
+              </Button>
+            </SpotlightCard>
+            <SpotlightCard className="lab-recover" delay={0.18}>
+              <h3 className="tc-card-heading">Route disruption management</h3>
+              <p className="tc-supporting-text" role="status" style={{ margin: '12px 0' }}>
+                {routeDelayed ? 'Roadworks reported at Singupuram. Pickup revised to 07:46. Passengers on this route are notified.' : 'Srikakulam corridor is clear. Singupuram pickup is scheduled for 07:42.'}
+              </p>
+              <Button size="sm" onClick={() => setRouteDelayed(!routeDelayed)}>{routeDelayed ? 'Clear disruption' : 'Report roadworks'}</Button>
+            </SpotlightCard>
+          </div>
+          </ScrollStageContainer>
+        </Container>
+      </section>
+
+      {/* 4. HOW IT WORKS SECTION */}
+      <section id="how-it-works" className="tc-pub-section">
+        <Container>
+          <div className="guide-index">03 / How it works</div>
+          <h2 className="guide-title">A trip, from assignment to report.</h2>
+          <p className="guide-lede">Every campus shift follows the same sequence. Select a stage to see who is responsible and what TransitCore records.</p>
+          <div className="guide-workflow">
+            <div className="guide-stages" role="group" aria-label="Journey stages">
+              {WORKFLOW_STAGES.map((stage, idx) => <button key={stage.id} aria-pressed={idx === activeStageIdx} onClick={() => setActiveStageIdx(idx)}>
+                <span>{String(idx + 1).padStart(2, '0')}</span>{stage.label}
+              </button>)}
+            </div>
+            <div className="guide-ticket">
+              <div className="guide-index">Operational record</div>
+              <div aria-live="polite" key={activeStage.id} className="guide-ticket-copy">
+                <small>Stage {activeStageIdx + 1} of {WORKFLOW_STAGES.length} · {activeStage.role}</small>
+                <h3>{activeStage.label}</h3><p>{activeStage.action}</p><p>{activeStage.detail}</p>
+              </div>
+              <div className="guide-ticket-actions">
+                <button disabled={!activeStageIdx} onClick={() => setActiveStageIdx(i => i - 1)}>Previous</button>
+                <button disabled={activeStageIdx === WORKFLOW_STAGES.length - 1} onClick={() => setActiveStageIdx(i => i + 1)}>Next stage <ArrowRight size={14}/></button>
               </div>
             </div>
           </div>
@@ -524,16 +607,20 @@ export const Home: React.FC = () => {
         <Container>
           <div className="tc-pub-split" style={{ alignItems: 'start' }}>
             <div className="tc-pub-panel">
-              <div className="tc-pub-eyebrow">Transport Support</div>
+              <div className="tc-pub-eyebrow">Transport Office</div>
               <h2 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '4px' }}>
-                Transport Office Inquiry (Local Draft)
+                Write to the transport office
               </h2>
               <p className="tc-supporting-text" style={{ marginBottom: '16px' }}>
-                Validates inputs locally as a demonstration draft until backend ticket submission is
-                connected.
+                Route questions, institutional ID passes, and account assistance. Use your
+                institutional email so the office can reply.
               </p>
 
-              <form onSubmit={handleContactSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <form
+                onSubmit={handleContactSubmit}
+                noValidate
+                style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+              >
                 <Input
                   label="Name"
                   value={contactName}
@@ -579,24 +666,29 @@ export const Home: React.FC = () => {
                   required
                 />
                 {contactSubmitted && (
-                  <Alert variant="info" title="Demonstration Draft Validated">
-                    Inquiry validated locally. Backend submission is not connected yet.
+                  <Alert variant="info" title="Message recorded">
+                    Your inquiry has been recorded. A member of the transport office will follow up
+                    when messaging is connected.
                   </Alert>
                 )}
                 <Button type="submit" variant="primary">
-                  Submit Inquiry Draft
+                  Send message
                 </Button>
               </form>
             </div>
 
             <div className="tc-pub-panel">
               <h2 className="tc-card-heading" style={{ fontSize: '18px', marginBottom: '12px' }}>
-                Frequently Asked Questions
+                Common questions
               </h2>
               {SUPPORT_FAQS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div key={item.q} className="tc-pub-list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                  <div
+                    key={item.q}
+                    className="tc-pub-list-row"
+                    style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}
+                  >
                     <button
                       type="button"
                       aria-expanded={isOpen}
@@ -620,23 +712,34 @@ export const Home: React.FC = () => {
                       <span>{item.q}</span>
                       {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </button>
-                    {isOpen && <p className="tc-supporting-text">{item.a}</p>}
+                    {isOpen && (
+                      <motion.p
+                        className="tc-supporting-text"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        {item.a}
+                      </motion.p>
+                    )}
                   </div>
                 );
               })}
-
-              <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--color-border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                <span className="tc-supporting-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle2 size={15} color="var(--color-status-success)" />
-                  <span>Already have institutional credentials?</span>
-                </span>
-                <Link to="/login">
-                  <Button size="sm" variant="outline" rightIcon={<ArrowRight size={14} />}>
-                    Login Portal
-                  </Button>
-                </Link>
-              </div>
             </div>
+          </div>
+          <div
+            style={{
+              marginTop: '36px',
+              textAlign: 'center',
+              fontSize: '14px',
+              fontWeight: 700,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: 'var(--color-primary-navy)',
+            }}
+          >
+            Verify. Predict. Recover.
           </div>
         </Container>
       </section>

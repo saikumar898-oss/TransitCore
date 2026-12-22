@@ -108,7 +108,7 @@ export interface DemoAttendanceRecord {
   passengerId: string;
   passengerName: string;
   passengerType: 'student' | 'faculty';
-  method: 'qr_preview' | 'manual';
+  method: 'qr_scan' | 'qr_preview' | 'manual';
   reason?: string;
   boardedAt: string;
   syncStatus: 'synced' | 'pending_offline';

@@ -12,6 +12,7 @@ import IntelligentRecovery from '../pages/admin/IntelligentRecovery';
 import LiveFleetTracking from '../pages/admin/LiveFleetTracking';
 import AdminNotifications from '../pages/admin/Notifications';
 import ReportsAnalytics from '../pages/admin/ReportsAnalytics';
+import FleetIntelligence from '../pages/admin/FleetIntelligence';
 import RoutesStops from '../pages/admin/RoutesStops';
 import AdminSeatOccupancy from '../pages/admin/SeatOccupancy';
 import StudentsFaculty from '../pages/admin/StudentsFaculty';
@@ -42,6 +43,7 @@ export const AdminRoutes = (
         <Route path="incidents" element={<IncidentsEmergency />} />
         <Route path="recovery" element={<IntelligentRecovery />} />
         <Route path="reports" element={<ReportsAnalytics />} />
+        <Route path="intelligence" element={<FleetIntelligence />} />
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="settings" element={<SystemSettings />} />
       </Route>

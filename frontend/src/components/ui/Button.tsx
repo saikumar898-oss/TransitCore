@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { AnimatedButton } from '../visuals/AnimatedButton';
 import type { ButtonVariant, ComponentSize } from '../../types/ui';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -32,7 +33,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const isDisabled = disabled || isLoading;
 
     return (
-      <button
+      <AnimatedButton
         ref={ref}
         type={type}
         disabled={isDisabled}
@@ -57,7 +58,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             {rightIcon}
           </span>
         )}
-      </button>
+      </AnimatedButton>
     );
   }
 );

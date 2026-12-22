@@ -71,14 +71,7 @@ export const AdminNotifications: React.FC = () => {
       <Card title="Recent System Notifications">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {notifications.map((n) => (
-            <div
-              key={n.id}
-              style={{
-                padding: '12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--color-border-default)',
-              }}
-            >
+            <div key={n.id} className="tc-inline-card tc-inline-card--compact">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontWeight: 600 }}>{n.title}</span>
                 <StatusBadge label={n.category} tone="info" showDot={false} />

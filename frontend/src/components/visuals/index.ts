@@ -1,2 +1,11 @@
 export { AnimatedGridBeam } from './AnimatedGridBeam';
 export { TransitConnectivityDiagram } from './TransitConnectivityDiagram';
+export { SpotlightCard } from './SpotlightCard';
+export { ScrollStageContainer } from './ScrollStageContainer';
+export { AnimatedCard } from './AnimatedCard';
+export { AnimatedButton } from './AnimatedButton';
+export { AnimatedPage } from './AnimatedPage';
+export { AnimatedCounter } from './AnimatedCounter';
+export { AnimatedProgress } from './AnimatedProgress';
+export { AnimatedModal } from './AnimatedModal';
+export { AnimatedTable } from './AnimatedTable';

@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_API_TIMEOUT_MS?: string;
   readonly VITE_APP_NAME?: string;
   readonly VITE_APP_TAGLINE?: string;
+  readonly VITE_INSTITUTIONAL_EMAIL_DOMAIN?: string;
   readonly VITE_FIREBASE_API_KEY?: string;
   readonly VITE_FIREBASE_AUTH_DOMAIN?: string;
   readonly VITE_FIREBASE_PROJECT_ID?: string;

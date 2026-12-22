@@ -32,6 +32,10 @@ export function setAuthTokenProvider(provider: AuthTokenProvider | null): void {
   tokenProvider = provider;
 }
 
+export async function getAuthToken(): Promise<string | null> {
+  return tokenProvider ? await tokenProvider() : null;
+}
+
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
   const base = configured && configured.length > 0 ? configured : DEFAULT_BASE_URL;

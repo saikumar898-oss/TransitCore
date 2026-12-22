@@ -1,73 +1,99 @@
-import React from 'react';
-import { Navigation } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Navigation, RefreshCw, Square } from 'lucide-react';
 import { ResponsiveGrid } from '../../components/common';
 import { Card, DualGPSBadge } from '../../components/data-display';
 import { Alert } from '../../components/feedback';
 import { Button } from '../../components/ui';
-import { useDemoState } from '../../context/DemoStateContext';
-import type { GPSTrackingState } from '../../types/domain';
+import { useAssignedActiveTrip } from '../../hooks/useAssignedActiveTrip';
+import { useGeolocationTracker } from '../../hooks/useGeolocationTracker';
+import { gpsService, type CanonicalBusLocationDTO } from '../../services/gpsService';
 
 export const LiveTrackingVerification: React.FC = () => {
-  const { gpsRecords, setVehicleGPSState } = useDemoState();
-  const gps = gpsRecords.find((g) => g.vehicleId === 'veh-07')!;
+  const activeTrip = useAssignedActiveTrip();
+  const vehicleId = activeTrip?.vehicleId ?? '';
+  const tripId = activeTrip?.tripId ?? '';
+
+  const tracker = useGeolocationTracker(vehicleId, tripId, 6000);
+  const [subscribedLoc, setSubscribedLoc] = useState<CanonicalBusLocationDTO | null>(null);
+
+  useEffect(() => {
+    setSubscribedLoc(null);
+    if (!vehicleId) return;
+    const unsub = gpsService.subscribeVehicleLocation(vehicleId, (loc) => {
+      setSubscribedLoc(loc);
+    });
+    return () => unsub();
+  }, [vehicleId]);
+
+  const canonical = subscribedLoc ?? tracker.canonical;
+  const status = canonical?.status ?? 'OFFLINE';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <Alert
-        variant={gps.state === 'offline' ? 'warning' : 'info'}
-        title={gps.state === 'offline' ? 'Both Devices Offline (Stale Location)' : 'Dual GPS Comparison (Demo)'}
-      >
-        {gps.state === 'offline'
-          ? `No fresh location updates available. Last known position: ${gps.lastKnownLocationLabel} at ${gps.lastKnownTimestamp}.`
-          : 'Compares Driver and Bus Incharge GPS streams for Bus 07 without claiming real browser geolocation.'}
-      </Alert>
+      {status === 'GPS_MISMATCH' && (
+        <Alert variant="warning" title="GPS Mismatch Detected">
+          Driver and Incharge coordinates diverge by {canonical?.haversineDistanceMeters ?? '—'}m (threshold:{' '}
+          {canonical?.thresholdMeters ?? 100}m). Verify onboard device placement.
+        </Alert>
+      )}
+      {tracker.error && <Alert variant="danger">{tracker.error}</Alert>}
 
       <Card
-        title="Bus 07 Verification State"
-        subtitle={gps.lastKnownLocationLabel}
-        action={<DualGPSBadge state={gps.state} />}
+        title={`Dual GPS Comparison (${vehicleId})`}
+        subtitle={
+          canonical?.haversineDistanceMeters !== null && canonical?.haversineDistanceMeters !== undefined
+            ? `Haversine delta: ${canonical.haversineDistanceMeters}m (max ${canonical.thresholdMeters}m)`
+            : 'Independent Driver & Bus Incharge signal verification'
+        }
+        action={<DualGPSBadge state={status} />}
       >
         <ResponsiveGrid columns={2}>
-          <div style={{ padding: '14px', border: '1px solid var(--color-border-default)', borderRadius: 'var(--radius-md)' }}>
+          <div className="tc-inline-card">
             <div className="tc-supporting-text">Driver GPS Stream</div>
             <div style={{ fontWeight: 700, marginTop: '4px' }}>
-              {gps.driverStream.connectivity.toUpperCase()} ({gps.driverStream.isFresh ? 'Fresh' : 'Stale'})
+              {canonical?.driverStream
+                ? canonical.driverStream.stopped
+                  ? 'TRACKING STOPPED'
+                  : 'ACTIVE'
+                : 'AWAITING SIGNAL'}
             </div>
             <div className="tc-supporting-text" style={{ marginTop: '4px' }}>
-              Timestamp: {gps.driverStream.timestamp} • Accuracy: ±{gps.driverStream.accuracyMeters}m
+              {canonical?.driverStream
+                ? `${new Date(canonical.driverStream.capturedAt).toLocaleTimeString()} • ±${canonical.driverStream.accuracyMeters}m`
+                : 'No driver sample received yet.'}
             </div>
           </div>
 
-          <div style={{ padding: '14px', border: '1px solid var(--color-border-default)', borderRadius: 'var(--radius-md)' }}>
-            <div className="tc-supporting-text">Incharge GPS Stream</div>
+          <div className="tc-inline-card">
+            <div className="tc-supporting-text">Incharge GPS Stream (This Device)</div>
             <div style={{ fontWeight: 700, marginTop: '4px' }}>
-              {gps.inchargeStream.connectivity.toUpperCase()} ({gps.inchargeStream.isFresh ? 'Fresh' : 'Stale'})
+              {tracker.isTracking ? 'SHARING LIVE' : canonical?.inchargeStream ? 'LAST SAMPLE' : 'STOPPED'}
             </div>
             <div className="tc-supporting-text" style={{ marginTop: '4px' }}>
-              Timestamp: {gps.inchargeStream.timestamp} • Accuracy: ±{gps.inchargeStream.accuracyMeters}m
+              {tracker.lastPosition
+                ? `${new Date(tracker.lastPosition.capturedAt).toLocaleTimeString()} • ±${tracker.lastPosition.accuracyMeters}m`
+                : canonical?.inchargeStream
+                  ? `${new Date(canonical.inchargeStream.capturedAt).toLocaleTimeString()} • ±${canonical.inchargeStream.accuracyMeters}m`
+                  : 'Click Start Live Tracking to share independent location.'}
             </div>
           </div>
         </ResponsiveGrid>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
-          {(
-            [
-              { state: 'dual_consistent', label: 'Both Sources Consistent' },
-              { state: 'single_source', label: 'Single Source' },
-              { state: 'location_mismatch', label: 'Location Mismatch' },
-              { state: 'offline', label: 'Both Offline' },
-            ] as { state: GPSTrackingState; label: string }[]
-          ).map((opt) => (
-            <Button
-              key={opt.state}
-              size="sm"
-              variant={gps.state === opt.state ? 'primary' : 'secondary'}
-              leftIcon={<Navigation size={14} />}
-              onClick={() => setVehicleGPSState('veh-07', opt.state)}
-            >
-              {opt.label}
+          {!tracker.isTracking ? (
+            <Button variant="primary" leftIcon={<Navigation size={15} />} onClick={tracker.startTracking}>
+              Start Live Tracking
             </Button>
-          ))}
+          ) : (
+            <Button variant="danger" leftIcon={<Square size={15} />} onClick={tracker.stopTracking}>
+              Stop Live Tracking
+            </Button>
+          )}
+          {tracker.pendingOfflineCount > 0 && (
+            <Button variant="outline" leftIcon={<RefreshCw size={14} />} onClick={tracker.syncNow}>
+              Sync Offline Queue ({tracker.pendingOfflineCount})
+            </Button>
+          )}
         </div>
       </Card>
     </div>

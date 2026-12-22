@@ -73,6 +73,7 @@ export const adminNavigation: PortalNavigationConfig = {
       category: 'Administration',
       items: [
         { label: 'Reports & Analytics', to: '/admin/reports', icon: BarChart3 },
+        { label: 'AI Fleet Intelligence', to: '/admin/intelligence', icon: Sparkles },
         { label: 'Notifications', to: '/admin/notifications', icon: Bell },
         { label: 'System Settings', to: '/admin/settings', icon: Settings },
       ],

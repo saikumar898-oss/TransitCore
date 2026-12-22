@@ -146,6 +146,94 @@ Fetches a single user record by Firebase `uid`.
 
 ---
 
+## 4. Phase 2 Endpoints — Fleet Management & Institutional Data Import
+
+### `GET /api/fleet/vehicles`
+Lists registered fleet vehicles (optional `?status=active|available|maintenance|breakdown`).
+- **Headers**: `Authorization: Bearer <idToken>`
+- **Allowed Roles**: `admin`, `driver`, `incharge`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicles": [ ... ] }, "meta": { "count": 5 } }`
+
+### `POST /api/fleet/vehicles`
+Registers a new bus with configurable `totalSeats`, `studentSeats`, and `facultySeats` (`studentSeats + facultySeats <= totalSeats`).
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `PATCH /api/fleet/vehicles/:vehicleId`
+Updates vehicle status, seat allocation, or readiness confirmation.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `POST /api/admin/import/preview`
+Validates a batch of `users` or `vehicles` records (checks duplicate institutional IDs / registrations and field constraints) without writing to Firestore.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Request Body**: `{ "entityType": "users" | "vehicles", "records": [ ... ] }`
+- **Response `200 OK`**: `{ "status": "success", "data": { "preview": { "totalRows": 1, "validCount": 1, "duplicateIds": [], "errors": [], "previewRows": [...], "canCommit": true } } }`
+
+### `POST /api/admin/import/commit`
+Commits a validated batch to Firebase Auth / Firestore and records an `IMPORT_COMMITTED` audit log.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "result": { "entityType": "users", "createdCount": 1, "skippedCount": 0, "createdIds": [ ... ] } } }`
+
+---
+
+## 5. Phase 3 Endpoints — Routes, Assignments & Trip Lifecycle
+
+### `GET /api/routes`
+Lists AITAM bus corridors (`R001`–`R005`, etc.) and ordered stops.
+- **Headers**: `Authorization: Bearer <idToken>` (all authenticated roles)
+- **Response `200 OK`**: `{ "status": "success", "data": { "routes": [ ... ] } }`
+
+### `POST /api/routes` & `PATCH /api/routes/:routeId`
+Creates or updates a route and its stops.
+- **Allowed Roles**: `admin`
+
+### `GET /api/assignments` & `POST /api/assignments`
+Lists role-scoped vehicle/route/driver/incharge assignments (`GET`) or creates a new shift assignment (`POST`, `admin` only).
+
+### `GET /api/trips`, `POST /api/trips`, `POST /api/trips/:tripId/start`, `POST /api/trips/:tripId/end`, `PATCH /api/trips/:tripId/progress`
+- `GET /api/trips`: Role-scoped trips (`admin` sees all; `driver`/`incharge` see assigned trips; `student` sees assigned vehicle trips).
+- `POST /api/trips`: `admin` schedules a trip from an `assignmentId`.
+- `POST /api/trips/:tripId/start`: `driver`, `incharge`, or `admin` starts a scheduled trip; enforces `readinessConfirmed === true` (`400 SAFETY_INSPECTION_REQUIRED` otherwise).
+- `POST /api/trips/:tripId/end`: Completes an `in_progress` trip.
+- `PATCH /api/trips/:tripId/progress`: Updates `currentStopOrder` and `delayMinutes`.
+
+---
+
+## 6. AI Analytics, Reports & Recovery Endpoints
+
+### `GET /api/analytics/summary?period=daily|weekly|monthly|custom&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+Returns deterministic role-scoped operational analytics (fleet utilization, attendance, GPS reliability, route performance, maintenance risk, incidents, feedback, and historical demand forecast with `<5` days insufficient-data guard).
+
+### `POST /api/analytics/ask`
+Accepts `{ "question": "...", "period": "daily|weekly|monthly|custom" }`. Sends anonymized aggregate metrics to Google Gemini (backend-only key with caching, rate limiting, and quota fallback) and returns `{ answer, recommendations, evidence, sourceRecords, reportingPeriod, dataFreshness, geminiStatus, cached }`.
+
+### `GET /api/analytics/export?format=pdf|excel|csv&period=daily|weekly|monthly|custom`
+Downloads a binary PDF (`application/pdf`), Excel SpreadsheetML (`application/vnd.ms-excel`), or CSV (`text/csv`) report (`admin`, `driver`, `incharge`).
+
+### `POST /api/analytics/recovery/recommend` & `POST /api/analytics/recovery/approve`
+`admin`-only deterministic standby vehicle screening + Gemini operational summary (`recommend`) and audited administrator approval (`approve`).
+
+---
+
+## 7. Dual GPS Live Tracking & Verification Endpoints
+
+### `POST /api/gps/ping` & `POST /api/gps/sync`
+Uploads a foreground Geolocation sample (`driver` or `incharge` assigned to the active `in_progress` trip) or an idempotent batch of offline-queued samples. Computes Haversine distance, accuracy-aware threshold, route progress, ETA, corridor deviation, and arrival geofencing, writing canonical state to Firestore (`gpsStreams`) and Firebase Realtime Database (`/liveGps/{vehicleId}`).
+- **Verification Statuses**: `DUAL_VERIFIED`, `DRIVER_ONLY`, `INCHARGE_ONLY`, `GPS_MISMATCH`, `STALE_LOCATION`, `OFFLINE`, `TRACKING_STOPPED`.
+
+### `POST /api/gps/stop`
+Marks the caller's stream as `TRACKING_STOPPED`.
+
+### `GET /api/gps/vehicles/:vehicleId`, `GET /api/gps/fleet`, `GET /api/gps/history/:tripId`
+Role-scoped canonical location (`student` restricted to `assignedVehicleId`), fleet-wide canonical locations (`admin` only), and trip location history (`admin`, `driver`, `incharge`).
+
+---
+
 ### `PATCH /api/admin/users/:uid`
 Updates user profile fields, institutional ID, or assigned role (syncs Firebase custom claims and records an audit log).
 - **Headers**: `Authorization: Bearer <adminIdToken>`
@@ -165,6 +253,94 @@ Updates user profile fields, institutional ID, or assigned role (syncs Firebase 
 
 ---
 
+## 4. Phase 2 Endpoints — Fleet Management & Institutional Data Import
+
+### `GET /api/fleet/vehicles`
+Lists registered fleet vehicles (optional `?status=active|available|maintenance|breakdown`).
+- **Headers**: `Authorization: Bearer <idToken>`
+- **Allowed Roles**: `admin`, `driver`, `incharge`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicles": [ ... ] }, "meta": { "count": 5 } }`
+
+### `POST /api/fleet/vehicles`
+Registers a new bus with configurable `totalSeats`, `studentSeats`, and `facultySeats` (`studentSeats + facultySeats <= totalSeats`).
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `PATCH /api/fleet/vehicles/:vehicleId`
+Updates vehicle status, seat allocation, or readiness confirmation.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `POST /api/admin/import/preview`
+Validates a batch of `users` or `vehicles` records (checks duplicate institutional IDs / registrations and field constraints) without writing to Firestore.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Request Body**: `{ "entityType": "users" | "vehicles", "records": [ ... ] }`
+- **Response `200 OK`**: `{ "status": "success", "data": { "preview": { "totalRows": 1, "validCount": 1, "duplicateIds": [], "errors": [], "previewRows": [...], "canCommit": true } } }`
+
+### `POST /api/admin/import/commit`
+Commits a validated batch to Firebase Auth / Firestore and records an `IMPORT_COMMITTED` audit log.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "result": { "entityType": "users", "createdCount": 1, "skippedCount": 0, "createdIds": [ ... ] } } }`
+
+---
+
+## 5. Phase 3 Endpoints — Routes, Assignments & Trip Lifecycle
+
+### `GET /api/routes`
+Lists AITAM bus corridors (`R001`–`R005`, etc.) and ordered stops.
+- **Headers**: `Authorization: Bearer <idToken>` (all authenticated roles)
+- **Response `200 OK`**: `{ "status": "success", "data": { "routes": [ ... ] } }`
+
+### `POST /api/routes` & `PATCH /api/routes/:routeId`
+Creates or updates a route and its stops.
+- **Allowed Roles**: `admin`
+
+### `GET /api/assignments` & `POST /api/assignments`
+Lists role-scoped vehicle/route/driver/incharge assignments (`GET`) or creates a new shift assignment (`POST`, `admin` only).
+
+### `GET /api/trips`, `POST /api/trips`, `POST /api/trips/:tripId/start`, `POST /api/trips/:tripId/end`, `PATCH /api/trips/:tripId/progress`
+- `GET /api/trips`: Role-scoped trips (`admin` sees all; `driver`/`incharge` see assigned trips; `student` sees assigned vehicle trips).
+- `POST /api/trips`: `admin` schedules a trip from an `assignmentId`.
+- `POST /api/trips/:tripId/start`: `driver`, `incharge`, or `admin` starts a scheduled trip; enforces `readinessConfirmed === true` (`400 SAFETY_INSPECTION_REQUIRED` otherwise).
+- `POST /api/trips/:tripId/end`: Completes an `in_progress` trip.
+- `PATCH /api/trips/:tripId/progress`: Updates `currentStopOrder` and `delayMinutes`.
+
+---
+
+## 6. AI Analytics, Reports & Recovery Endpoints
+
+### `GET /api/analytics/summary?period=daily|weekly|monthly|custom&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+Returns deterministic role-scoped operational analytics (fleet utilization, attendance, GPS reliability, route performance, maintenance risk, incidents, feedback, and historical demand forecast with `<5` days insufficient-data guard).
+
+### `POST /api/analytics/ask`
+Accepts `{ "question": "...", "period": "daily|weekly|monthly|custom" }`. Sends anonymized aggregate metrics to Google Gemini (backend-only key with caching, rate limiting, and quota fallback) and returns `{ answer, recommendations, evidence, sourceRecords, reportingPeriod, dataFreshness, geminiStatus, cached }`.
+
+### `GET /api/analytics/export?format=pdf|excel|csv&period=daily|weekly|monthly|custom`
+Downloads a binary PDF (`application/pdf`), Excel SpreadsheetML (`application/vnd.ms-excel`), or CSV (`text/csv`) report (`admin`, `driver`, `incharge`).
+
+### `POST /api/analytics/recovery/recommend` & `POST /api/analytics/recovery/approve`
+`admin`-only deterministic standby vehicle screening + Gemini operational summary (`recommend`) and audited administrator approval (`approve`).
+
+---
+
+## 7. Dual GPS Live Tracking & Verification Endpoints
+
+### `POST /api/gps/ping` & `POST /api/gps/sync`
+Uploads a foreground Geolocation sample (`driver` or `incharge` assigned to the active `in_progress` trip) or an idempotent batch of offline-queued samples. Computes Haversine distance, accuracy-aware threshold, route progress, ETA, corridor deviation, and arrival geofencing, writing canonical state to Firestore (`gpsStreams`) and Firebase Realtime Database (`/liveGps/{vehicleId}`).
+- **Verification Statuses**: `DUAL_VERIFIED`, `DRIVER_ONLY`, `INCHARGE_ONLY`, `GPS_MISMATCH`, `STALE_LOCATION`, `OFFLINE`, `TRACKING_STOPPED`.
+
+### `POST /api/gps/stop`
+Marks the caller's stream as `TRACKING_STOPPED`.
+
+### `GET /api/gps/vehicles/:vehicleId`, `GET /api/gps/fleet`, `GET /api/gps/history/:tripId`
+Role-scoped canonical location (`student` restricted to `assignedVehicleId`), fleet-wide canonical locations (`admin` only), and trip location history (`admin`, `driver`, `incharge`).
+
+---
+
 ### `PATCH /api/admin/users/:uid/status`
 Activates or deactivates an institutional account. Deactivating sets `disabled: true` in Firebase Auth, revokes refresh tokens, and logs an audit event.
 - **Headers**: `Authorization: Bearer <adminIdToken>`
@@ -176,3 +352,91 @@ Activates or deactivates an institutional account. Deactivating sets `disabled: 
 }
 ```
 - **Response `200 OK`**: `{ "status": "success", "data": { "user": { ... } } }`
+
+---
+
+## 4. Phase 2 Endpoints — Fleet Management & Institutional Data Import
+
+### `GET /api/fleet/vehicles`
+Lists registered fleet vehicles (optional `?status=active|available|maintenance|breakdown`).
+- **Headers**: `Authorization: Bearer <idToken>`
+- **Allowed Roles**: `admin`, `driver`, `incharge`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicles": [ ... ] }, "meta": { "count": 5 } }`
+
+### `POST /api/fleet/vehicles`
+Registers a new bus with configurable `totalSeats`, `studentSeats`, and `facultySeats` (`studentSeats + facultySeats <= totalSeats`).
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `PATCH /api/fleet/vehicles/:vehicleId`
+Updates vehicle status, seat allocation, or readiness confirmation.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `200 OK`**: `{ "status": "success", "data": { "vehicle": { ... } } }`
+
+### `POST /api/admin/import/preview`
+Validates a batch of `users` or `vehicles` records (checks duplicate institutional IDs / registrations and field constraints) without writing to Firestore.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Request Body**: `{ "entityType": "users" | "vehicles", "records": [ ... ] }`
+- **Response `200 OK`**: `{ "status": "success", "data": { "preview": { "totalRows": 1, "validCount": 1, "duplicateIds": [], "errors": [], "previewRows": [...], "canCommit": true } } }`
+
+### `POST /api/admin/import/commit`
+Commits a validated batch to Firebase Auth / Firestore and records an `IMPORT_COMMITTED` audit log.
+- **Headers**: `Authorization: Bearer <adminIdToken>`
+- **Allowed Roles**: `admin`
+- **Response `201 Created`**: `{ "status": "success", "data": { "result": { "entityType": "users", "createdCount": 1, "skippedCount": 0, "createdIds": [ ... ] } } }`
+
+---
+
+## 5. Phase 3 Endpoints — Routes, Assignments & Trip Lifecycle
+
+### `GET /api/routes`
+Lists AITAM bus corridors (`R001`–`R005`, etc.) and ordered stops.
+- **Headers**: `Authorization: Bearer <idToken>` (all authenticated roles)
+- **Response `200 OK`**: `{ "status": "success", "data": { "routes": [ ... ] } }`
+
+### `POST /api/routes` & `PATCH /api/routes/:routeId`
+Creates or updates a route and its stops.
+- **Allowed Roles**: `admin`
+
+### `GET /api/assignments` & `POST /api/assignments`
+Lists role-scoped vehicle/route/driver/incharge assignments (`GET`) or creates a new shift assignment (`POST`, `admin` only).
+
+### `GET /api/trips`, `POST /api/trips`, `POST /api/trips/:tripId/start`, `POST /api/trips/:tripId/end`, `PATCH /api/trips/:tripId/progress`
+- `GET /api/trips`: Role-scoped trips (`admin` sees all; `driver`/`incharge` see assigned trips; `student` sees assigned vehicle trips).
+- `POST /api/trips`: `admin` schedules a trip from an `assignmentId`.
+- `POST /api/trips/:tripId/start`: `driver`, `incharge`, or `admin` starts a scheduled trip; enforces `readinessConfirmed === true` (`400 SAFETY_INSPECTION_REQUIRED` otherwise).
+- `POST /api/trips/:tripId/end`: Completes an `in_progress` trip.
+- `PATCH /api/trips/:tripId/progress`: Updates `currentStopOrder` and `delayMinutes`.
+
+---
+
+## 6. AI Analytics, Reports & Recovery Endpoints
+
+### `GET /api/analytics/summary?period=daily|weekly|monthly|custom&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+Returns deterministic role-scoped operational analytics (fleet utilization, attendance, GPS reliability, route performance, maintenance risk, incidents, feedback, and historical demand forecast with `<5` days insufficient-data guard).
+
+### `POST /api/analytics/ask`
+Accepts `{ "question": "...", "period": "daily|weekly|monthly|custom" }`. Sends anonymized aggregate metrics to Google Gemini (backend-only key with caching, rate limiting, and quota fallback) and returns `{ answer, recommendations, evidence, sourceRecords, reportingPeriod, dataFreshness, geminiStatus, cached }`.
+
+### `GET /api/analytics/export?format=pdf|excel|csv&period=daily|weekly|monthly|custom`
+Downloads a binary PDF (`application/pdf`), Excel SpreadsheetML (`application/vnd.ms-excel`), or CSV (`text/csv`) report (`admin`, `driver`, `incharge`).
+
+### `POST /api/analytics/recovery/recommend` & `POST /api/analytics/recovery/approve`
+`admin`-only deterministic standby vehicle screening + Gemini operational summary (`recommend`) and audited administrator approval (`approve`).
+
+---
+
+## 7. Dual GPS Live Tracking & Verification Endpoints
+
+### `POST /api/gps/ping` & `POST /api/gps/sync`
+Uploads a foreground Geolocation sample (`driver` or `incharge` assigned to the active `in_progress` trip) or an idempotent batch of offline-queued samples. Computes Haversine distance, accuracy-aware threshold, route progress, ETA, corridor deviation, and arrival geofencing, writing canonical state to Firestore (`gpsStreams`) and Firebase Realtime Database (`/liveGps/{vehicleId}`).
+- **Verification Statuses**: `DUAL_VERIFIED`, `DRIVER_ONLY`, `INCHARGE_ONLY`, `GPS_MISMATCH`, `STALE_LOCATION`, `OFFLINE`, `TRACKING_STOPPED`.
+
+### `POST /api/gps/stop`
+Marks the caller's stream as `TRACKING_STOPPED`.
+
+### `GET /api/gps/vehicles/:vehicleId`, `GET /api/gps/fleet`, `GET /api/gps/history/:tripId`
+Role-scoped canonical location (`student` restricted to `assignedVehicleId`), fleet-wide canonical locations (`admin` only), and trip location history (`admin`, `driver`, `incharge`).

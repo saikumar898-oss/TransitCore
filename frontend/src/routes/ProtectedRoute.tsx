@@ -7,7 +7,23 @@ export const ProtectedRoute: React.FC = () => {
   const location = useLocation();
 
   if (isLoading) {
-    return null;
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'var(--color-dashboard-bg)',
+          color: 'var(--color-text-secondary)',
+          fontSize: '14px',
+        }}
+      >
+        Verifying institutional session...
+      </div>
+    );
   }
 
   if (!isAuthenticated) {

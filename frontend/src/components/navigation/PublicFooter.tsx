@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BusFront } from 'lucide-react';
 import { PUBLIC_NAV_ITEMS, type PublicSectionItem } from '../../config/publicNavigation';
 import { Container } from '../common';
@@ -26,37 +26,21 @@ export const PublicFooter: React.FC = () => {
     <footer className="tc-pub-footer">
       <Container>
         <div className="tc-pub-footer-grid">
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-              <span
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-control)',
-                  backgroundColor: 'var(--color-primary-navy)',
-                  color: 'var(--color-white)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                aria-hidden="true"
-              >
+          <div className="tc-pub-footer-brand">
+            <div className="tc-pub-footer-mark">
+              <span className="tc-pub-footer-logo" aria-hidden="true">
                 <BusFront size={18} />
               </span>
-              <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-white)' }}>
-                TransitCore
-              </span>
+              <span className="tc-pub-footer-name">TransitCore</span>
             </div>
-            <p style={{ fontSize: '14px', lineHeight: 1.6, maxWidth: '380px', color: '#94A3B8' }}>
-              Verify. Predict. Recover. Centralized institutional campus transportation operations,
-              Dual GPS verification, QR boarding, and breakdown recovery.
+            <p>
+              Campus transportation for AITAM. One operational record for verified location,
+              boarding, seat capacity, and fleet recovery.
             </p>
           </div>
 
-          <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '10px' }}>
-              Sections
-            </div>
+          <nav aria-label="Footer">
+            <div className="tc-pub-footer-heading">Site</div>
             {PUBLIC_NAV_ITEMS.map((item) => (
               <a
                 key={item.id}
@@ -70,30 +54,19 @@ export const PublicFooter: React.FC = () => {
                 {item.label}
               </a>
             ))}
-          </div>
+          </nav>
 
           <div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-white)', marginBottom: '10px' }}>
-              Institutional Portal
-            </div>
-            <Link to="/login" className="tc-pub-footer-link">Login Portal</Link>
-            <Link to="/forgot-password" className="tc-pub-footer-link">Password Recovery</Link>
+            <div className="tc-pub-footer-heading">Transport Office</div>
+            <p className="tc-pub-footer-note">AITAM Campus, K. Kotturu</p>
+            <p className="tc-pub-footer-note">Srikakulam corridor operations</p>
+            <p className="tc-pub-footer-note">Accounts are issued by the Transport Office.</p>
           </div>
         </div>
 
-        <div
-          style={{
-            paddingTop: '20px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            fontSize: '13px',
-            color: '#94A3B8',
-          }}
-        >
-          <span>TransitCore — Campus Transportation &amp; Fleet Management</span>
-          <span>Closed Institutional Platform • Frontend Demonstration</span>
+        <div className="tc-pub-footer-bar">
+          <span>© {new Date().getFullYear()} TransitCore. All rights reserved.</span>
+          <span>Closed institutional platform</span>
         </div>
       </Container>
     </footer>

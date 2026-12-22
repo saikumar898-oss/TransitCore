@@ -91,7 +91,7 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
             rightIcon={<ArrowUpRight size={16} />}
             onClick={handleLoginClick}
           >
-            Login Portal
+            Login
           </Button>
         </motion.div>
       )}

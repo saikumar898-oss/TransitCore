@@ -45,6 +45,9 @@ export const env = {
   port: parsedPort,
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   firebaseProjectId,
+  firebaseDatabaseUrl: process.env.FIREBASE_DATABASE_URL?.trim() || '',
   institutionalEmailDomain,
   hasGoogleCredentialsPath: Boolean(credentialsPath),
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
+  geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
 } as const;

@@ -54,3 +54,15 @@
 - Removed all cartoon SVG bus illustrations from the public site; replaced the hero right panel with a live product journey preview (`Bus 07`, pickup ETA, connected route timeline, Dual GPS badge, student seat availability).
 - Updated `PublicNavbar` and `MobileNavigation` for smooth scroll navigation with active scrollspy underline and `80px` sticky header offset; preserved `/about`, `/features`, `/how-it-works`, `/contact` as compatibility redirects to `/#<section>`.
 - Refined `PortalLayout` collapsed sidebar (`68px`) to preserve the compact TransitCore logo mark, centered navigation icons with tooltips, clear active route highlight, and `localStorage` persistence (`transitcore_sidebar_collapsed`, expanded by default).
+
+### Full-Stack Firebase Integration — Phase 1 & Phase 2 (In Progress on `integration-dev`)
+- **Audit Matrix**: Created `docs/PAGE_AUDIT_MATRIX.md` mapping all 61 routes to backend APIs, Firestore collections, RTDB paths, and IndexedDB requirements.
+- **Phase 1 (Authentication & Profiles)**: Wired `AuthContext` + `Login` to Firebase Authentication (`signInWithEmailAndPassword`) and `GET /api/auth/me`, and updated `student/MyProfile`, `driver/MyProfile`, and `incharge/ProfileSettings` to display authenticated user profiles with mock fallback.
+- **Phase 2 (Institutional Data Import & Fleet Management)**:
+  - Implemented backend `fleet.model.ts`, `fleet.repository.ts`, `fleet.service.ts`, `import.service.ts`, `fleet.validator.ts`, `fleet.controller.ts`, and `fleet.routes.ts` (`/api/fleet/vehicles`, `/api/admin/import/preview`, `/api/admin/import/commit`).
+  - Updated `backend/firestore.rules` with deny-by-default client rules across all 15 Firestore collections and documented endpoints in `backend/docs/API_CONTRACT.md`.
+  - Created `frontend/src/services/adminService.ts` and `DataImportModal.tsx`, and wired `AllUsers`, `StudentsFaculty`, `Drivers`, `BusIncharges`, and `FleetManagement` with live loading/empty/error states, user provisioning, status toggling, vehicle registration, and CSV/JSON import preview & commit.
+- **Phase 3 (Routes, Assignments & Trip Management)**:
+  - Implemented backend `routeTrip.model.ts`, `routeTrip.repository.ts`, `routeTrip.service.ts`, `routeTrip.validator.ts`, `routeTrip.controller.ts`, and `routeTrip.routes.ts` (`/api/routes`, `/api/assignments`, `/api/trips`, plus `/start`, `/end`, `/progress`) with safety inspection readiness gating (`SAFETY_INSPECTION_REQUIRED`), role-scoped trip/assignment queries, and audit logging.
+  - Added `backend/tests/routeTrip.test.ts` and updated `backend/docs/API_CONTRACT.md`.
+  - Created `frontend/src/services/routeTripService.ts` and wired `admin/RoutesStops`, `admin/TripScheduling`, `student/RoutesSchedule`, `driver/RoutesSchedule`, `driver/TripManagement`, and `incharge/TripManagement` with loading, empty, and error states.

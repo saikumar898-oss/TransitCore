@@ -70,14 +70,7 @@ export const FeedbackComplaints: React.FC = () => {
       <Card title="My Submitted Feedback" subtitle={`${feedbackList.length} record(s)`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {feedbackList.map((fb) => (
-            <div
-              key={fb.id}
-              style={{
-                padding: '12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--color-border-default)',
-              }}
-            >
+            <div key={fb.id} className="tc-inline-card tc-inline-card--compact">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontWeight: 600 }}>{fb.subject}</span>
                 <StatusBadge

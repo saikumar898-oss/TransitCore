@@ -18,10 +18,11 @@
 }
 
 .tc-navbar-inner {
-  max-width: var(--max-content-width);
+  width: 100%;
+  max-width: 1600px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 clamp(16px, 3.5vw, 56px);
   display: flex;
   align-items: center;
   justify-content: space-between;

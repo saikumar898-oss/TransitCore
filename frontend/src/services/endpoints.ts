@@ -18,6 +18,17 @@ export const API_ENDPOINTS = {
     list: '/users',
     byId: (uid: string) => `/users/${encodeURIComponent(uid)}`,
   },
+  admin: {
+    users: '/admin/users',
+    userById: (uid: string) => `/admin/users/${encodeURIComponent(uid)}`,
+    userStatus: (uid: string) => `/admin/users/${encodeURIComponent(uid)}/status`,
+    importPreview: '/admin/import/preview',
+    importCommit: '/admin/import/commit',
+  },
+  fleet: {
+    vehicles: '/fleet/vehicles',
+    vehicleById: (vehicleId: string) => `/fleet/vehicles/${encodeURIComponent(vehicleId)}`,
+  },
   vehicles: {
     list: '/vehicles',
     byId: (vehicleId: string) => `/vehicles/${encodeURIComponent(vehicleId)}`,
@@ -27,14 +38,32 @@ export const API_ENDPOINTS = {
     list: '/routes',
     byId: (routeId: string) => `/routes/${encodeURIComponent(routeId)}`,
   },
+  assignments: {
+    list: '/assignments',
+  },
   trips: {
     list: '/trips',
     byId: (tripId: string) => `/trips/${encodeURIComponent(tripId)}`,
     status: (tripId: string) => `/trips/${encodeURIComponent(tripId)}/status`,
+    start: (tripId: string) => `/trips/${encodeURIComponent(tripId)}/start`,
+    end: (tripId: string) => `/trips/${encodeURIComponent(tripId)}/end`,
+    progress: (tripId: string) => `/trips/${encodeURIComponent(tripId)}/progress`,
+  },
+  analytics: {
+    summary: '/analytics/summary',
+    ask: '/analytics/ask',
+    export: '/analytics/export',
+    recoveryRecommend: '/analytics/recovery/recommend',
+    recoveryApprove: '/analytics/recovery/approve',
   },
   gps: {
     streams: '/gps/streams',
     byVehicle: (vehicleId: string) => `/gps/vehicles/${encodeURIComponent(vehicleId)}`,
+    ping: '/gps/ping',
+    sync: '/gps/sync',
+    stop: '/gps/stop',
+    fleet: '/gps/fleet',
+    history: (tripId: string) => `/gps/history/${encodeURIComponent(tripId)}`,
   },
   attendance: {
     list: '/attendance',

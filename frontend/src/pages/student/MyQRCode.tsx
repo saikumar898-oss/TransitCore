@@ -30,24 +30,20 @@ export const MyQRCode: React.FC = () => {
         }
       >
         <div
+          className="tc-inline-card"
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             gap: 'var(--space-4)',
             padding: 'var(--space-6)',
-            backgroundColor: 'var(--color-dashboard-bg)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-border-default)',
           }}
         >
           <div
+            className="tc-qr-frame"
             style={{
               width: '140px',
               height: '140px',
-              backgroundColor: 'var(--color-white)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 'var(--radius-md)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

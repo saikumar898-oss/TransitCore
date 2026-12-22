@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BusFront, Eye, EyeOff } from 'lucide-react';
 import { Alert } from '../../components/feedback';
 import { Button, IconButton, Input } from '../../components/ui';
 import { AnimatedGridBeam } from '../../components/visuals';
 import { useAuth } from '../../context/AuthContext';
+import { isMockApiEnabled } from '../../services/apiClient';
 import type { UserRole } from '../../types/auth';
 
 const DEV_ROLE_TARGETS: { role: UserRole; label: string; to: string }[] = [
@@ -18,14 +19,30 @@ export const Login: React.FC = () => {
   const [institutionalId, setInstitutionalId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ institutionalId?: string; password?: string }>({});
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [showDevMenu, setShowDevMenu] = useState(false);
 
   const navigate = useNavigate();
-  const { setDevPreviewRole } = useAuth();
+  const {
+    isAuthenticated,
+    portalRedirect,
+    authError,
+    signIn,
+    setDevPreviewRole,
+    clearAuthError,
+  } = useAuth();
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const canShowDevPreview = import.meta.env.DEV && isMockApiEnabled();
+
+  useEffect(() => {
+    if (isAuthenticated && portalRedirect) {
+      navigate(portalRedirect, { replace: true });
+    }
+  }, [isAuthenticated, portalRedirect, navigate]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const nextErrors: { institutionalId?: string; password?: string } = {};
 
@@ -42,16 +59,29 @@ export const Login: React.FC = () => {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    // Do not collect or store real credentials while Firebase Auth is pending.
-    setPassword('');
-    setAuthNotice('Firebase Authentication is not connected yet.');
+    setSubmitting(true);
+    setSubmitError(null);
+    clearAuthError();
+
+    try {
+      const result = await signIn(institutionalId, password);
+      setPassword('');
+      navigate(result.portalRedirect, { replace: true });
+    } catch (err) {
+      setPassword('');
+      setSubmitError(err instanceof Error ? err.message : 'Sign-in failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleDevPreviewSelect = (role: UserRole, to: string) => {
-    if (!import.meta.env.DEV) return;
+    if (!canShowDevPreview) return;
     setDevPreviewRole(role);
     navigate(to);
   };
+
+  const displayedError = submitError ?? authError;
 
   return (
     <main className="tc-login-page">
@@ -128,12 +158,13 @@ export const Login: React.FC = () => {
               value={institutionalId}
               onChange={(e) => {
                 setInstitutionalId(e.target.value);
-                setAuthNotice(null);
+                setSubmitError(null);
               }}
               placeholder="Enter your institutional ID"
               error={errors.institutionalId}
               required
               autoComplete="username"
+              disabled={submitting}
             />
 
             <div>
@@ -144,12 +175,13 @@ export const Login: React.FC = () => {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    setAuthNotice(null);
+                    setSubmitError(null);
                   }}
                   placeholder="Enter your password"
                   error={errors.password}
                   required
                   autoComplete="current-password"
+                  disabled={submitting}
                 />
                 <div style={{ position: 'absolute', right: '4px', top: '28px' }}>
                   <IconButton
@@ -171,13 +203,14 @@ export const Login: React.FC = () => {
               </div>
             </div>
 
-            {authNotice && <Alert variant="info">{authNotice}</Alert>}
+            {displayedError && <Alert variant="danger">{displayedError}</Alert>}
 
             <Button
               type="submit"
               variant="primary"
               size="lg"
               fullWidth
+              isLoading={submitting}
               rightIcon={<ArrowRight size={16} />}
             >
               Sign in
@@ -211,7 +244,7 @@ export const Login: React.FC = () => {
             <span>Back to home</span>
           </Link>
 
-          {import.meta.env.DEV && (
+          {canShowDevPreview && (
             <button
               type="button"
               onClick={() => setShowDevMenu((prev) => !prev)}
@@ -232,7 +265,7 @@ export const Login: React.FC = () => {
           )}
         </div>
 
-        {import.meta.env.DEV && showDevMenu && (
+        {canShowDevPreview && showDevMenu && (
           <div
             role="region"
             aria-label="Developer Preview role selection"

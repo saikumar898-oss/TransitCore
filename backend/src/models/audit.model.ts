@@ -5,7 +5,17 @@ export interface AuditLogRecord {
   actorUid: string;
   actorRole: UserRole | 'system';
   action: string;
-  resourceType: 'user' | 'auth' | 'system';
+  resourceType:
+    | 'user'
+    | 'auth'
+    | 'vehicle'
+    | 'import'
+    | 'route'
+    | 'assignment'
+    | 'trip'
+    | 'recovery'
+    | 'analytics'
+    | 'system';
   resourceId: string;
   metadata: Record<string, unknown>;
   timestamp: string;

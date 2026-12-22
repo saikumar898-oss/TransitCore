@@ -64,13 +64,13 @@ export const MyBus: React.FC = () => {
         <Card title="Onboard Staff & Contacts" subtitle="Assigned personnel for Bus 07">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <div
+              className="tc-inline-card tc-inline-card--compact"
               style={{
-                padding: '12px',
-                border: '1px solid var(--color-border-default)',
-                borderRadius: 'var(--radius-control)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap',
               }}
             >
               <div>
@@ -87,13 +87,13 @@ export const MyBus: React.FC = () => {
             </div>
 
             <div
+              className="tc-inline-card tc-inline-card--compact"
               style={{
-                padding: '12px',
-                border: '1px solid var(--color-border-default)',
-                borderRadius: 'var(--radius-control)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap',
               }}
             >
               <div>
